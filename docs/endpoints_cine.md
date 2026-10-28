@@ -19,7 +19,6 @@
 | PATCH | `/peliculas/{id}` | Modifica una película (admin) |
 | DELETE | `/peliculas/{id}` | Da de baja una película (admin) |
 | GET | `/generos` | Lista los géneros |
-| GET | `/catalogo-externo` | Busca en OMDb/TMDB para cargar una película (admin) |
 
 ## Locales y salas
 
@@ -27,8 +26,6 @@
 |---|---|---|
 | GET | `/locales` | Lista los locales (selector de local) |
 | GET | `/salas` | Lista las salas y su capacidad |
-| POST | `/salas` | Crea una sala (admin) |
-| PATCH | `/salas/{id}` | Modifica una sala (admin) |
 
 ## Funciones y butacas
 
