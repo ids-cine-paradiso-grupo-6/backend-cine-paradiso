@@ -64,11 +64,7 @@
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/estadisticas/ocupacion-funciones` | Ocupación por función |
-| GET | `/estadisticas/ocupacion-peliculas` | Ocupación por película |
-| GET | `/estadisticas/ventas-genero` | Ventas por género |
-| GET | `/estadisticas/franjas-horarias` | Franjas horarias más vendidas |
-| GET | `/estadisticas/cancelaciones` | Cancelaciones |
+| GET | `/estadisticas` | Estadisticas generales(funcion, peliculas, ventas, franjas horarias y cancelaciones |
 
 # FRONTEND
 
