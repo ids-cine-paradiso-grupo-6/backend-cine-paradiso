@@ -18,11 +18,11 @@ Materia: Introducción al Desarrollo de Software (Cátedra Lanzillotta \- 2do Cu
 
 # **Fuera de Alcance (Out-of-Scope)**
 
-* **Pasarelas de pago reales en entornos de producción.**.
+* **Pasarelas de pago reales en entornos de producción.**
 
 * Funcionalidades **opcionales deseables** (reseñas post validación, PDFs de reportes, Docker) sujetas a **disponibilidad de tiempo** tras el **backlog obligatorio**.
 
-# **3\. Product Backlog**
+# **2\. Product Backlog**
 
 | ID | Épica | Historia de Usuario / Descripción | Prioridad | Criterios de Aceptación |
 | :---- | :---- | :---- | :---- | :---- |
