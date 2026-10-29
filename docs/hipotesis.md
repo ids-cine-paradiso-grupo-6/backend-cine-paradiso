@@ -6,7 +6,7 @@ Nuestro objetivo es entregar un sistema compuesto por un Frontend para clientes,
 Partimos de que una experiencia de compra simple, sin fricción y con validación por QR reduce el tiempo de compra, evita errores en las salas y le da al cine datos útiles para decidir qué programar. Concretamente:
 * H1 – Compra ágil. El flujo es película → función → butacas → confirmación, con pocos pasos y sin obligar a pagar servicios extra.
 * H2 – Cero doble venta. Si la reserva de butacas se valida en el backend dentro de una transacción SQL, ninguna butaca puede venderse dos veces para la misma función, aun con compras simultáneas.
-* H3 – QR como llave de acceso. Si cada compra genera un QR único que se valida con la función, fecha y estado (usado/cancelado), se reduce el fraude por entradas duplicadas y se agiliza el ingreso a la sala.
+* H3 – QR como llave de acceso. Si cada compra genera un QR único que se valida con la función, fecha, estado (usado/cancelado) y servicios incluidos, se reduce el fraude por entradas duplicadas y se agiliza el ingreso a la sala.
 * H4 – Cartelera retroactiva. Si el catálogo se alimenta de una API externa (TMDB u OMDb), el cine puede ofrecer una cartelera amplia de películas de años anteriores sin cargar manualmente cada dato.
 * H5 – Servicios como ingreso adicional. Si se ofrecen comida, bebidas, estacionamiento y acceso VIP dentro de la misma compra, aumenta el ticket promedio.
 * H6 – Decisiones con datos. Si el administrador cuenta con dashboards de ocupación, ventas por género, franjas horarias y cancelaciones, puede ajustar la programación y reducir salas vacías.
