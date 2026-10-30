@@ -1,0 +1,13 @@
+
+version: '3.8'
+services:
+  db:
+    image: mysql:8.0
+    container_name: db_cine
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root #Contraseña del servidor
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./db/init_db.sql:/docker-entrypoint-initdb.d/init_db.sql
