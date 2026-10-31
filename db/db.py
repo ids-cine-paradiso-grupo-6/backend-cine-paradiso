@@ -17,7 +17,7 @@ def obtener_conexion():
         print(f"Error al conectar con la base de datos: {error}")
         return None
 
-def ejecutar_consulta_accion(consulta, parametros=None, return_id=False):
+def ejecutar_consulta(consulta, parametros=None, return_id=False):
     conexion = obtener_conexion()
     if not conexion:
         return None
