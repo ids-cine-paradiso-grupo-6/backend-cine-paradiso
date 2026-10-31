@@ -1,8 +1,12 @@
 from datetime import datetime
 from flask import jsonify
+from src.utils.constantes import MSG_EXITO, MSG_ERROR
 
-def responder_json(datos=None, mensaje="", estado=200, exito=True):
-    
+def responder_json(datos=None, mensaje=MSG_EXITO, estado=200, exito=True):
+    """
+    Genera una respuesta JSON con formato estandarizado para toda la API,
+    utilizando las constantes globales.
+    """
     cuerpo = {
         "exito": exito,
         "mensaje": mensaje,
@@ -10,8 +14,11 @@ def responder_json(datos=None, mensaje="", estado=200, exito=True):
     }
     return jsonify(cuerpo), estado
 
-def responder_error(mensaje="Ocurrió un error en la solicitud", estado=400, detalles=None):
-    
+
+def responder_error(mensaje=MSG_ERROR, estado=400, detalles=None):
+    """
+    Genera una respuesta JSON estandarizada para errores utilizando constantes.
+    """
     cuerpo = {
         "exito": False,
         "mensaje": mensaje
@@ -21,27 +28,36 @@ def responder_error(mensaje="Ocurrió un error en la solicitud", estado=400, det
         
     return jsonify(cuerpo), estado
 
-def convertir_a_datetime(str_fecha, formato="%Y-%m-%d %H:%M:%S"):
 
-    if not str_fecha:
+def convertir_cadena_a_datetime(cadena_fecha, formato="%Y-%m-%d %H:%M:%S"):
+    """
+    Convierte un texto con fecha/hora a un objeto datetime de Python.
+    Garantiza el manejo de fecha y hora en un único tipo DATETIME (exigido por la cátedra).
+    """
+    if not cadena_fecha:
         return None
     try:
-        return datetime.strptime(str(str_fecha).strip(), formato)
+        return datetime.strptime(str(cadena_fecha).strip(), formato)
     except ValueError:
         return None
 
 
-def convertir_a_str(obj_datetime, formato="%Y-%m-%d %H:%M:%S"):
-
-    if not obj_datetime:
+def convertir_datetime_a_cadena(objeto_datetime, formato="%Y-%m-%d %H:%M:%S"):
+    """
+    Convierte un objeto datetime de Python o MySQL a texto legible para el JSON.
+    """
+    if not objeto_datetime:
         return None
-    if isinstance(obj_datetime, datetime):
-        return obj_datetime.strftime(formato)
-    return str(obj_datetime)
+    if isinstance(objeto_datetime, datetime):
+        return objeto_datetime.strftime(formato)
+    return str(objeto_datetime)
 
 
 def formatear_pelicula_dict(registro_pelicula):
-
+    """
+    Formatea y limpia el diccionario de un registro de la tabla 'peliculas'
+    antes de enviarlo como respuesta JSON.
+    """
     if not registro_pelicula:
         return None
         
