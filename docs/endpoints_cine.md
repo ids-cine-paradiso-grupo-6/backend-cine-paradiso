@@ -1,13 +1,25 @@
 # BACKEND
 
-## Usuarios y login
+## Auth
 
 | Método | Ruta | Descripción |
 |---|---|---|
 | POST | `/auth/registro` | Crea un cliente |
-| POST | `/auth/login` | Inicia sesión y devuelve un token |
+| POST | `/auth/confirmar-cuenta` | Marca la cuenta como confirmada |
+| POST | `/auth/login` | Rechaza si la cuenta no está confirmada o está inactiva y devuelve un token |
+| POST | `/auth/recuperar-clave` | Envía el mail con el enlace. Responde siempre igual (no revela si el email existe) |
+| POST | `/auth/restablecer-clave` | Restablece la clave |
+
+## Usuarios
+| Método | Ruta | Descripción |
+|---|---|---|
 | GET | `/usuarios/me` | Perfil del usuario logueado |
 | PATCH | `/usuarios/me` | Modifica el perfil |
+| GET | `/usuarios` | Lista usuarios |
+| GET | `/usuarios/{id}` | Detalle de un usuario |
+| POST | `/usuarios` | Crea un usuario (con rol) |
+| PATCH | `/usuarios/{id}` | Modifica datos y rol |
+| DELETE | `/usuarios/{id}` | Da de baja un usuario |
 
 ## Películas y géneros
 
@@ -34,6 +46,8 @@
 | GET | `/funciones` | Lista las funciones |
 | GET | `/funciones/{id}` | Detalle de una función |
 | GET | `/funciones/{id}/butacas` | Butacas libres y ocupadas de la función |
+| POST | `/funciones/{id}/bloqueos` | Bloquea butacas por 5 min |
+| DELETE | `/funciones/{id}/bloqueos` | Libera el bloqueo del usuario |
 | POST | `/funciones` | Crea una función (admin) |
 | PATCH | `/funciones/{id}` | Modifica una función (admin) |
 | DELETE | `/funciones/{id}` | Da de baja una función (admin) |
@@ -54,7 +68,7 @@
 | POST | `/compras` | Crea la compra, genera el QR y envía la factura por mail |
 | GET | `/compras` | Historial de compras del cliente |
 | GET | `/compras/{id}` | Detalle de una compra |
-| PUT | `/compras/{id}/estado` | Cancela la compra (hasta cierto tiempo antes de la función) |
+| PATCH | `/compras/{id}/estado` | Cancela la compra (hasta cierto tiempo antes de la función) |
 | POST | `/compras/validar` | Valida el QR en la sala y lo marca como usado (admin) |
 
 ## Estadísticas (admin)
