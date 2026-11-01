@@ -1,6 +1,6 @@
 from datetime import datetime
 from flask import jsonify
-from src.utils.constantes import MSG_EXITO, MSG_ERROR
+from src.constantes import MSG_EXITO, MSG_ERROR
 
 def responder_json(datos=None, mensaje=MSG_EXITO, estado=200, exito=True):
 
