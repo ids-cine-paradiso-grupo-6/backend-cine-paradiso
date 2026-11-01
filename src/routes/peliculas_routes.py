@@ -1,0 +1,158 @@
+from flask import Blueprint, request
+from src.utiles import responder_json, responder_error, validar_admin
+from src.constantes import (
+    MSG_RECURSO_NO_ENCONTRADO,
+    MSG_ERROR_SERVIDOR
+)
+from src.validators.peliculas_validators import (
+    validar_creacion_pelicula,
+    validar_actualizacion_pelicula,
+    validar_id_pelicula,
+    validar_genero,
+    validar_asignacion_generos
+)
+from src.services.peliculas_servicios import (
+    obtener_peliculas,
+    obtener_pelicula_id,
+    crear_pelicula,
+    modificar_pelicula,
+    bajar_pelicula,
+    obtener_generos,
+    crear_genero
+)
+
+peliculas_bp = Blueprint("peliculas_bp", __name__)
+
+@peliculas_bp.route("/peliculas", methods=["GET"])
+def listar_peliculas():
+
+    try:
+        peliculas = obtener_peliculas()
+        return responder_json(datos=peliculas, estado=200)
+    except Exception as e:
+        return responder_error(mensaje=MSG_ERROR_SERVIDOR, estado=500, detalles=str(e))
+
+
+@peliculas_bp.route("/peliculas/<int:id_pelicula>", methods=["GET"])
+def obtener_pelicula_por_id(id_pelicula):
+
+    es_valido, mensaje_error = validar_id_pelicula(id_pelicula)
+    if not es_valido:
+        return responder_error(mensaje=mensaje_error, estado=400)
+
+    try:
+        pelicula = obtener_pelicula_id(id_pelicula)
+        if not pelicula:
+            return responder_error(mensaje=MSG_RECURSO_NO_ENCONTRADO, estado=404)
+        return responder_json(datos=pelicula, estado=200)
+    except Exception as e:
+        return responder_error(mensaje=MSG_ERROR_SERVIDOR, estado=500, detalles=str(e))
+
+
+@peliculas_bp.route("/peliculas", methods=["POST"])
+def registrar_pelicula():
+    error_acceso = validar_admin
+    if error_acceso:
+        return error_acceso
+    
+    datos = request.get_json()
+    es_valido, mensaje_error = validar_creacion_pelicula(datos)
+    if not es_valido:
+        return responder_error(mensaje=mensaje_error, estado=400)
+
+    if "generos_ids" in datos and datos["generos_ids"]:
+        valido_generos, error_generos = validar_asignacion_generos(datos)
+        if not valido_generos:
+            return responder_error(mensaje=error_generos, estado=400)
+
+    try:
+        resultado, mensaje = crear_pelicula(datos)
+        if not resultado:
+            return responder_error(mensaje=mensaje, estado=400)
+
+        return responder_json(datos=resultado, mensaje=mensaje, estado=201)
+    except Exception as e:
+        return responder_error(mensaje=MSG_ERROR_SERVIDOR, estado=500, detalles=str(e))
+
+
+@peliculas_bp.route("/peliculas/<int:id_pelicula>", methods=["PATCH"])
+def actualizar_pelicula(id_pelicula):    
+    error_acceso = validar_admin
+    if error_acceso:
+        return error_acceso
+    
+    es_valido, mensaje_error = validar_id_pelicula(id_pelicula)
+    if not es_valido:
+        return responder_error(mensaje=mensaje_error, estado=400)
+
+    datos = request.get_json()
+    es_valido_act, error_act = validar_actualizacion_pelicula(datos)
+    if not es_valido_act:
+        return responder_error(mensaje=error_act, estado=400)
+
+    if "generos_ids" in datos and datos["generos_ids"]:
+        valido_generos, error_generos = validar_asignacion_generos(datos)
+        if not valido_generos:
+            return responder_error(mensaje=error_generos, estado=400)
+
+    try:
+        resultado, mensaje = modificar_pelicula(id_pelicula, datos)
+        if not resultado:
+            return responder_error(mensaje=mensaje, estado=404 if mensaje == MSG_RECURSO_NO_ENCONTRADO else 400)
+
+        return responder_json(datos=resultado, mensaje=mensaje, estado=200)
+    except Exception as e:
+        return responder_error(mensaje=MSG_ERROR_SERVIDOR, estado=500, detalles=str(e))
+
+
+@peliculas_bp.route("/peliculas/<int:id_pelicula>", methods=["DELETE"])
+def eliminar_pelicula(id_pelicula):
+    error_acceso = validar_admin
+    if error_acceso:
+        return error_acceso
+    
+    es_valido, mensaje_error = validar_id_pelicula(id_pelicula)
+    if not es_valido:
+        return responder_error(mensaje=mensaje_error, estado=400)
+
+    try:
+        exito, mensaje = bajar_pelicula(id_pelicula)
+        if not exito:
+            return responder_error(mensaje=mensaje, estado=404 if mensaje == MSG_RECURSO_NO_ENCONTRADO else 400)
+
+        return responder_json(mensaje=mensaje, estado=200)
+    except Exception as e:
+        return responder_error(mensaje=MSG_ERROR_SERVIDOR, estado=500, detalles=str(e))
+
+
+
+@peliculas_bp.route("/generos", methods=["GET"])
+def listar_generos():
+
+    try:
+        generos = obtener_generos()
+        return responder_json(datos=generos, estado=200)
+    except Exception as e:
+        return responder_error(mensaje=MSG_ERROR_SERVIDOR, estado=500, detalles=str(e))
+
+
+@peliculas_bp.route("/generos", methods=["POST"])
+def registrar_genero():
+    
+    error_acceso = validar_admin
+    if error_acceso:
+        return error_acceso
+    
+    datos = request.get_json()
+    es_valido, mensaje_error = validar_genero(datos)
+    if not es_valido:
+        return responder_error(mensaje=mensaje_error, estado=400)
+
+    try:
+        resultado, mensaje = crear_genero(datos)
+        if not resultado:
+            return responder_error(mensaje=mensaje, estado=400)
+
+        return responder_json(datos=resultado, mensaje=mensaje, estado=201)
+    except Exception as e:
+        return responder_error(mensaje=MSG_ERROR_SERVIDOR, estado=500, detalles=str(e))
