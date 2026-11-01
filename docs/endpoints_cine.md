@@ -38,6 +38,8 @@
 |---|---|---|
 | GET | `/locales` | Lista los locales (selector de local) |
 | GET | `/salas` | Lista las salas y su capacidad |
+| POST | `/salas` | Crear una sala (admin) |
+| PATCH | `/salas/{id}` | Modifica las salas (admin) |
 
 ## Funciones y butacas
 

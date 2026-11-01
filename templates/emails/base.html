@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0; padding:0; background-color:#f2f2f2;">
+
+  <!-- Texto que se ve en la bandeja de entrada al lado del asunto (oculto en el mail) -->
+  <div style="display:none; max-height:0; overflow:hidden;">{% block preheader %}{% endblock %}</div>
+
+  <!-- Fondo de todo el mail -->
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f2f2f2;">
+    <tr>
+      <td align="center" style="padding:24px 0;">
+
+        <!-- Contenedor central de 600px -->
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px; width:100%; background-color:#ffffff;">
+
+          <!-- Encabezado -->
+          <tr>
+            <td align="center" style="padding:20px; background-color:#000000; border-bottom:3px solid #c8102e; text-align:center; color: #f2f2f2; font-family:Arial, sans-serif; font-weight: bold; font-size:20px;">
+              <!-- la imagen va con url completa porque el mail se abre fuera del servidor; el alt se ve si el cliente de correo bloquea las imagenes -->
+              <img src="{{ url_for('static', filename='img/logo.png', _external=True) }}" alt="CINE PARADISO" width="188" height="44" style="display:block; margin:0 auto; width:188px; height:44px; border:0; color:#f2f2f2; font-family:Arial, sans-serif; font-weight:bold; font-size:20px; letter-spacing:2px;">
+            </td>
+          </tr>
+
+          <tr>
+            <td align="center" style="padding:20px; background-color:#000000; text-align:center; color: #f2f2f2; font-family:Arial, sans-serif; font-weight: 600; font-size:16px;">
+              {% block contenido %}{% endblock %}
+            </td>
+          </tr>
+
+          <tr>
+            <td   style="padding:20px; background-color:#1a1a1a; border-top:3px solid #c8102e; text-align:center; font-family:Arial, sans-serif; font-size:12px; line-height:1.6;">
+               <span style="color:#c8102e; font-weight:bold; letter-spacing:2px;">CINEMA PARADISO</span><br>
+              <span style="color: #888888;">© 2026 Cine Paradiso</span>
+           
+              </td>
+          </tr>
+
+        </table>
+
+      </td>
+    </tr>
+  </table>
+
+</body>
+</html>
