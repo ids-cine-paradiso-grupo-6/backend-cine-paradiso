@@ -7,7 +7,6 @@ from src.constantes import (
 )
 
 def obtener_peliculas():
-
     consulta = """
         SELECT id, imdb_id, titulo, sinopsis, duracion_min, clasificacion, poster_url, fecha_estreno, activa
         FROM peliculas
@@ -37,7 +36,6 @@ def obtener_pelicula_id(id_pelicula):
 
 
 def crear_pelicula(datos):
-
     consulta = """
         INSERT INTO peliculas (imdb_id, titulo, sinopsis, duracion_min, clasificacion, poster_url, fecha_estreno, activa)
         VALUES (%s, %s, %s, %s, %s, %s, %s, TRUE)
@@ -56,7 +54,6 @@ def crear_pelicula(datos):
     if not pelicula_id:
         return None, "Error al registrar la película en la base de datos."
 
-
     generos_ids = datos.get("generos_ids", [])
     if generos_ids:
         asociar_genero(pelicula_id, generos_ids)
@@ -65,10 +62,6 @@ def crear_pelicula(datos):
 
 
 def modificar_pelicula(id_pelicula, datos):
-    """
-    Actualiza los datos de una película existente mediante una sentencia SQL UPDATE explícita.
-    Permite actualizaciones parciales (PATCH).
-    """
     pelicula_actual = obtener_pelicula_id(id_pelicula)
     if not pelicula_actual:
         return None, MSG_PELICULA_NO_ENCONTRADA
@@ -76,7 +69,6 @@ def modificar_pelicula(id_pelicula, datos):
     campos = []
     parametros = []
 
-    # Construcción dinámica de los campos a modificar
     for campo in ["imdb_id", "titulo", "sinopsis", "duracion_min", "clasificacion", "poster_url", "fecha_estreno", "activa"]:
         if campo in datos:
             campos.append(f"{campo} = %s")
@@ -89,9 +81,7 @@ def modificar_pelicula(id_pelicula, datos):
         if filas_afectadas is None:
             return None, "Error al actualizar la película en la base de datos."
 
-    # Actualizar géneros si se incluyeron en la petición
     if "generos_ids" in datos:
-        # Se eliminan las relaciones anteriores y se insertan las nuevas
         ejecutar_consulta("DELETE FROM pelicula_genero WHERE pelicula_id = %s", (id_pelicula,))
         if datos["generos_ids"]:
             asociar_genero(id_pelicula, datos["generos_ids"])
@@ -100,9 +90,6 @@ def modificar_pelicula(id_pelicula, datos):
 
 
 def bajar_pelicula(id_pelicula):
-    """
-    Realiza una baja lógica de la película actualizando su estado 'activa' a FALSE.
-    """
     pelicula_actual = obtener_pelicula_id(id_pelicula)
     if not pelicula_actual:
         return False, MSG_PELICULA_NO_ENCONTRADA
@@ -116,18 +103,22 @@ def bajar_pelicula(id_pelicula):
     return True, MSG_PELICULA_ELIMINADA
 
 
-def obtener_generos():
-    """
-    Obtiene la lista completa de géneros cinematográficos ordenados alfabéticamente.
-    """
-    consulta = "SELECT id, nombre FROM generos ORDER BY nombre ASC"
-    return ejecutar_consulta(consulta)
+def obtener_generos(pelicula_id=None):
+
+    if pelicula_id is not None:
+        consulta = """
+            SELECT g.id, g.nombre
+            FROM generos g
+            JOIN pelicula_genero pg ON g.id = pg.genero_id
+            WHERE pg.pelicula_id = %s
+        """
+        return ejecutar_consulta(consulta, (pelicula_id,))
+    else:
+        consulta = "SELECT id, nombre FROM generos ORDER BY nombre ASC"
+        return ejecutar_consulta(consulta)
 
 
 def crear_genero(datos):
-    """
-    Registra un nuevo género en la tabla 'generos' utilizando SQL explícito.
-    """
     consulta = "INSERT INTO generos (nombre) VALUES (%s)"
     genero_id = ejecutar_consulta(consulta, (datos.get("nombre"),), return_id=True)
     
@@ -138,10 +129,6 @@ def crear_genero(datos):
 
 
 def obtener_genero_pelicula(pelicula_id):
-    """
-    Consulta los géneros asociados a una película mediante un JOIN explícito entre 
-    'generos' y 'pelicula_genero'.
-    """
     consulta = """
         SELECT g.id, g.nombre
         FROM generos g
@@ -152,9 +139,6 @@ def obtener_genero_pelicula(pelicula_id):
 
 
 def asociar_genero(pelicula_id, generos_ids):
-    """
-    Inserta las asociaciones de géneros en la tabla intermedia 'pelicula_genero'.
-    """
     for genero_id in generos_ids:
         consulta = "INSERT INTO pelicula_genero (pelicula_id, genero_id) VALUES (%s, %s)"
         ejecutar_consulta(consulta, (pelicula_id, genero_id))
