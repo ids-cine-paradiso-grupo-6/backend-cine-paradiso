@@ -1,0 +1,15 @@
+{% extends "emails/base.html" %}
+{% block preheader %}Bienvenido a Cine Paradiso - Creacion de cuenta exitosa{% endblock %}
+{% block contenido %}
+ <h1 style="margin:0 0 16px; font-size:24px;">
+    ¡Bienvenido a Cine Paradiso, {{ nombre }}!
+  </h1>
+  <p style="margin:0; font-size:15px; font-weight:normal; color:#cccccc; line-height:1.6;">
+    Tu cuenta fue creada con éxito.<br>
+    Ya podés reservar tus entradas y disfrutar del mejor cine.
+  </p>
+  <a href="{{ url_login }}" style="display:inline-block; margin-top:28px; padding:14px 32px; background-color:#c8102e; color:#ffffff; font-size:15px; font-weight:bold; text-decoration:none; border-radius:4px;">
+  Ver cartelera
+</a>
+
+{% endblock %}
