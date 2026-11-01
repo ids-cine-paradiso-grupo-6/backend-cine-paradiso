@@ -24,14 +24,18 @@ def ejecutar_consulta(consulta, parametros=None, return_id=False):
     
     cursor = None
     try:
-        cursor = conexion.cursor()
+        
+        cursor = conexion.cursor(dictionary=True)
         if parametros:
             cursor.execute(consulta, parametros)
         else:
             cursor.execute(consulta)
             
-        conexion.commit()
-        return cursor.lastrowid if return_id else cursor.rowcount
+        if consulta.strip().upper().startswith("SELECT"):
+            return cursor.fetchall()
+        else:
+            conexion.commit()
+            return cursor.lastrowid if return_id else cursor.rowcount
 
     except Error as error:
         conexion.rollback()
