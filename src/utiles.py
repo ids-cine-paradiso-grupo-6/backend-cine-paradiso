@@ -1,6 +1,6 @@
 from datetime import datetime
-from flask import jsonify
-from src.constantes import MSG_EXITO, MSG_ERROR
+from flask import jsonify, request
+from src.constantes import MSG_EXITO, MSG_ERROR, ROL_ADMIN, MSG_ACCESO_DENEGADO
 
 def responder_json(datos=None, mensaje=MSG_EXITO, estado=200, exito=True):
 
@@ -59,3 +59,10 @@ def formatear_pelicula_dict(registro_pelicula):
         "fecha_estreno": str(registro_pelicula.get("fecha_estreno")) if registro_pelicula.get("fecha_estreno") else None,
         "activa": bool(registro_pelicula.get("activa", True))
     }
+
+def validar_admin():
+    rol_usuario = request.headers.get("X-Usuario-Rol")
+    if not rol_usuario or rol_usuario != ROL_ADMIN:
+        return responder_error(mensaje=MSG_ACCESO_DENEGADO, estado=403)
+        
+    return None
