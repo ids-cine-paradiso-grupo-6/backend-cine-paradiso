@@ -1,0 +1,55 @@
+from src.utils.constantes import MSG_DATOS_INVALIDOS
+
+def validar_creacion_pelicula(datos):
+
+    if not datos or not isinstance(datos, dict):
+        return False, MSG_DATOS_INVALIDOS
+
+    imdb_id = datos.get("imdb_id")
+    titulo = datos.get("titulo")
+    duracion_min = datos.get("duracion_min")
+
+    if not imdb_id or not str(imdb_id).strip():
+        return False, "El campo 'imdb_id' es obligatorio y no puede estar vacío."
+    
+    if not titulo or not str(titulo).strip():
+        return False, "El campo 'titulo' es obligatorio y no puede estar vacío."
+
+    if duracion_min is None:
+        return False, "El campo 'duracion_min' es obligatorio."
+    
+    try:
+        duracion = int(duracion_min)
+        if duracion <= 0:
+            return False, "La duración de la película debe ser mayor a cero minutos."
+    except (ValueError, TypeError):
+        return False, "El campo 'duracion_min' debe ser un número entero válido."
+
+    return True, None
+
+
+def validar_actualizacion_pelicula(datos):
+
+    if not datos or not isinstance(datos, dict):
+        return False, MSG_DATOS_INVALIDOS
+
+    if "duracion_min" in datos and datos["duracion_min"] is not None:
+        try:
+            duracion = int(datos["duracion_min"])
+            if duracion <= 0:
+                return False, "La duración de la película debe ser mayor a cero minutos."
+        except (ValueError, TypeError):
+            return False, "El campo 'duracion_min' debe ser un número entero válido."
+
+    return True, None
+
+def validar_id_pelicula(id_pelicula):
+
+    try:
+        id_num = int(id_pelicula)
+        if id_num <= 0:
+            return False, "El ID de la película debe ser un número entero mayor a cero."
+        return True, None
+    except (ValueError, TypeError):
+        return False, "El formato del ID de la película es inválido."
+    
