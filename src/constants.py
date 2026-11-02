@@ -30,3 +30,5 @@ MSG_PELICULA_NO_ENCONTRADA = "La película solicitada no fue encontrada"
 
 # Configuraciones de Paginación
 LIMITE_PAGINACION_DEFECTO = 10
+
+HORAS_MINIMAS_CANCELACION = 2

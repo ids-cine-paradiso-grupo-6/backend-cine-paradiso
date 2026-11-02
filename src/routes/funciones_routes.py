@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
-from validators.funciones_validator import validar_funcion_post, validar_funcion_patch, validar_bloqueo
-from services.funciones_service import (
+from src.validators.funciones_validator import validar_funcion_post, validar_funcion_patch, validar_bloqueo
+from src.services.funciones_service import (
     obtener_funciones,
     obtener_funcion_por_id,
     obtener_butacas_funcion,

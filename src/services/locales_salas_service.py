@@ -1,10 +1,9 @@
 from flask import request, Blueprint
-from db import get_db_connection
+from db.db import obtener_conexion
 from mysql.connector import IntegrityError
-from src.db import execute, fetch_all, fetch_one
 
 def obtener_locales():
-    conn = get_db_connection()
+    conn = obtener_conexion()
     cursor = conn.cursor(dictionary=True)
     cursor.execute("SELECT id, nombre, direccion, telefono FROM locales")
     locales = cursor.fetchall()
@@ -13,7 +12,7 @@ def obtener_locales():
     return locales
 
 def obtener_salas():
-    conn = get_db_connection()
+    conn = obtener_conexion()
     cursor = conn.cursor(dictionary=True)
     # Traemos las salas con el nombre del local y contamos las butacas para la "capacidad"
     query = """
@@ -30,7 +29,7 @@ def obtener_salas():
     return salas
 
 def crear_sala(local_id, nombre):
-    conn = get_db_connection()
+    conn = obtener_conexion()
     cursor = conn.cursor()
     try:
         cursor.execute(
@@ -49,7 +48,7 @@ def crear_sala(local_id, nombre):
         conn.close()
 
 def modificar_sala(sala_id, data):
-    conn = get_db_connection()
+    conn = obtener_conexion()
     cursor = conn.cursor()
     
     campos = []

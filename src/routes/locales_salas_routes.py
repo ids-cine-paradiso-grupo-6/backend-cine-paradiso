@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
-from validators.locales_salas_validator import validar_sala_post, validar_sala_patch
-from services.locales_salas_service import (
+from src.validators.locales_salas_validator import validar_sala_post, validar_sala_patch
+from src.services.locales_salas_service import (
     obtener_locales, 
     obtener_salas, 
     crear_sala, 

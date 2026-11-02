@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
-from validators.servicios_validator import validar_servicio_post, validar_servicio_patch
-from services.servicios_service import (
+from src.validators.servicios_validator import validar_servicio_post, validar_servicio_patch
+from src.services.servicios_service import (
     obtener_servicios,
     crear_servicio,
     modificar_servicio,

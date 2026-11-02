@@ -1,9 +1,10 @@
-from flask import Flask, render_template
+from flask import Flask, jsonify, render_template
 from dotenv import load_dotenv
 
 from src.routes.locales_salas_routes import locales_salas_bp
 from src.routes.servicios_routes import servicios_bp
 from src.routes.funciones_routes import funciones_bp
+from src.routes.compras import compras_bp
 
 load_dotenv()
 
@@ -12,8 +13,9 @@ def create_app():
 	app.json.sort_keys = False
 
 	app.register_blueprint(locales_salas_bp)
-    app.register_blueprint(servicios_bp)
-    app.register_blueprint(funciones_bp)
+	app.register_blueprint(servicios_bp)
+	app.register_blueprint(funciones_bp)
+	app.register_blueprint(compras_bp)
 
 	@app.errorhandler(404)
 	def not_found(_error):
@@ -61,12 +63,12 @@ app = create_app()
 #despues puede ser borrado
 @app.route("/preview/<nombre_mail>")
 def preview_mail(nombre_mail):
-    return render_template(
-        f"emails/{nombre_mail}.html",
-        nombre="usuario 1",
-        #TODO poner url bien
-        url_login="https://www.google.com",
-    )
+	return render_template(
+		f"emails/{nombre_mail}.html",
+		nombre="usuario 1",
+		#TODO poner url bien
+		url_login="https://www.google.com",
+	)
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+	app.run(debug=True, port=5000)

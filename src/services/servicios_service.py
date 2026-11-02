@@ -1,10 +1,9 @@
 from flask import request, Blueprint
-from db import get_db_connection
+from db.db import obtener_conexion
 from mysql.connector import IntegrityError
-from src.db import execute, fetch_all, fetch_one
 
 def obtener_servicios():
-    conn = get_db_connection()
+    conn = obtener_conexion()
     cursor = conn.cursor(dictionary=True)
     cursor.execute("SELECT id, nombre, descripcion, precio, tipo, disponible FROM servicios")
     servicios = cursor.fetchall()
@@ -13,7 +12,7 @@ def obtener_servicios():
     return servicios
 
 def crear_servicio(data):
-    conn = get_db_connection()
+    conn = obtener_conexion()
     cursor = conn.cursor()
     try:
         query = """
@@ -38,7 +37,7 @@ def crear_servicio(data):
         conn.close()
 
 def modificar_servicio(servicio_id, data):
-    conn = get_db_connection()
+    conn = obtener_conexion()
     cursor = conn.cursor()
     
     campos = []
@@ -69,7 +68,7 @@ def modificar_servicio(servicio_id, data):
         conn.close()
 
 def eliminar_servicio(servicio_id):
-    conn = get_db_connection()
+    conn = obtener_conexion()
     cursor = conn.cursor()
     try:
         cursor.execute("DELETE FROM servicios WHERE id = %s", (servicio_id,))
