@@ -31,6 +31,7 @@
 | PATCH | `/peliculas/{id}` | Modifica una película (admin) |
 | DELETE | `/peliculas/{id}` | Da de baja una película (admin) |
 | GET | `/generos` | Lista los géneros |
+| POST | `/generos` | Crea un género |
 
 ## Locales y salas
 
