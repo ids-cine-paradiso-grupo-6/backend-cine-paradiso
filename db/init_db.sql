@@ -66,7 +66,7 @@ CREATE TABLE funciones (
 	pelicula_id INT NOT NULL,
 	fecha_hora DATETIME NOT NULL,
 	precio DECIMAL(10, 2) NOT NULL,
-	idioma VARCHAR(20) NOT NULL DEFAULT 'Español',
+	idioma VARCHAR(20) NOT NULL DEFAULT 'Espanol',
 	UNIQUE (sala_id, fecha_hora),
 	FOREIGN KEY (sala_id) REFERENCES salas(id),
 	FOREIGN KEY (pelicula_id) REFERENCES peliculas(id)
@@ -152,7 +152,7 @@ CROSS JOIN (
 
 INSERT INTO servicios (nombre, descripcion, precio, tipo) VALUES
     ('Combo Pochoclo Grande + 2 Gaseosas', 'Balde gigante de pochoclo y dos vasos de 500ml', 10000.00, 'comida'),
-    ('Nachos con Queso', 'Porción de nachos crujientes con dip de queso cheddar caliente', 8000.00, 'comida'),
-    ('Estacionamiento por Función', 'Estacionamiento cubierto exclusivo dentro del complejo', 2000.00, 'estacionamiento'),
-    ('Acceso VIP Sala Lounge', 'Acceso a la sala de espera preferencial con bebidas de cortesía', 15000.00, 'vip'),
+    ('Nachos con Queso', 'Porcion de nachos crujientes con dip de queso cheddar caliente', 8000.00, 'comida'),
+    ('Estacionamiento por Funcion', 'Estacionamiento cubierto exclusivo dentro del complejo', 2000.00, 'estacionamiento'),
+    ('Acceso VIP Sala Lounge', 'Acceso a la sala de espera preferencial con bebidas de cortesia', 15000.00, 'vip'),
     ('Agua Mineral 500ml', 'Botella de agua mineral sin gas', 1500.00, 'bebida');
