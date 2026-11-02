@@ -1,10 +1,9 @@
 from flask import request, Blueprint
-from db import get_db_connection
+from db.db import obtener_conexion
 from mysql.connector import IntegrityError
-from src.db import execute, fetch_all, fetch_one
 
 def obtener_funciones():
-    conn = get_db_connection()
+    conn = obtener_conexion()
     cursor = conn.cursor(dictionary=True)
     query = """
         SELECT f.id, f.sala_id, s.nombre AS sala_nombre, l.nombre AS local_nombre,
@@ -22,7 +21,7 @@ def obtener_funciones():
     return funciones
 
 def obtener_funcion_por_id(funcion_id):
-    conn = get_db_connection()
+    conn = obtener_conexion()
     cursor = conn.cursor(dictionary=True)
     query = """
         SELECT f.id, f.sala_id, s.nombre AS sala_nombre, l.nombre AS local_nombre,
@@ -41,7 +40,7 @@ def obtener_funcion_por_id(funcion_id):
     return funcion
 
 def obtener_butacas_funcion(funcion_id):
-    conn = get_db_connection()
+    conn = obtener_conexion()
     cursor = conn.cursor(dictionary=True)
     
     # 1. Obtenemos la sala asociada a la función
@@ -74,7 +73,7 @@ def obtener_butacas_funcion(funcion_id):
     return butacas, None
 
 def bloquear_butacas(funcion_id, usuario_id, butacas_ids):
-    conn = get_db_connection()
+    conn = obtener_conexion()
     cursor = conn.cursor(dictionary=True)
     try:
         # Verificar si alguna butaca ya está ocupada
@@ -121,7 +120,7 @@ def bloquear_butacas(funcion_id, usuario_id, butacas_ids):
 
 def liberar_bloqueo(usuario_id, funcion_id):
     # Cancela/elimina la reserva pendiente del usuario para esa función
-    conn = get_db_connection()
+    conn = obtener_conexion()
     cursor = conn.cursor()
     try:
         cursor.execute("""
@@ -138,7 +137,7 @@ def liberar_bloqueo(usuario_id, funcion_id):
         conn.close()
 
 def crear_funcion(data):
-    conn = get_db_connection()
+    conn = obtener_conexion()
     cursor = conn.cursor()
     try:
         query = """
@@ -163,7 +162,7 @@ def crear_funcion(data):
         conn.close()
 
 def modificar_funcion(funcion_id, data):
-    conn = get_db_connection()
+    conn = obtener_conexion()
     cursor = conn.cursor()
     
     campos = []
@@ -194,7 +193,7 @@ def modificar_funcion(funcion_id, data):
         conn.close()
 
 def eliminar_funcion(funcion_id):
-    conn = get_db_connection()
+    conn = obtener_conexion()
     cursor = conn.cursor()
     try:
         cursor.execute("DELETE FROM funciones WHERE id = %s", (funcion_id,))
