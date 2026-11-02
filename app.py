@@ -1,4 +1,4 @@
-from flask import Flask
+from flask import Flask, render_template
 from dotenv import load_dotenv
 
 from src.routes.locales_salas_routes import locales_salas_bp
