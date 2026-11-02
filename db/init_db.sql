@@ -7,7 +7,9 @@ CREATE TABLE usuarios (
 	nombre_completo VARCHAR(100) NOT NULL,
 	email VARCHAR(200) NOT NULL UNIQUE,
 	clave VARCHAR(200) NOT NULL,
-	rol ENUM('cliente', 'admin') NOT NULL DEFAULT 'cliente'
+	rol ENUM('cliente', 'admin') NOT NULL DEFAULT 'cliente',
+	token_verificacion VARCHAR(255) NULL,
+	cuenta_confirmada BOOLEAN NOT NULL DEFAULT FALSE
 );
 CREATE TABLE locales (
 	id INT AUTO_INCREMENT PRIMARY KEY,
