@@ -7,7 +7,7 @@ CREATE TABLE usuarios (
 	nombre_completo VARCHAR(100) NOT NULL,
 	email VARCHAR(200) NOT NULL UNIQUE,
 	clave VARCHAR(200) NOT NULL,
-	rol ENUM('cliente', 'admin') NOT NULL DEFAULT 'cliente',
+	rol VARCHAR(100) NOT NULL DEFAULT 'cliente',
 	token_verificacion VARCHAR(255) NULL,
 	cuenta_confirmada BOOLEAN NOT NULL DEFAULT FALSE
 );
@@ -80,10 +80,12 @@ CREATE TABLE reservas (
 	usuario_id INT NOT NULL,
 	funcion_id INT NOT NULL,
 	total DECIMAL(10, 2) NOT NULL,
-	estado ENUM('pendiente', 'confirmada', 'cancelada') NOT NULL DEFAULT 'pendiente',
-	fecha_reserva TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	estado VARCHAR(100) NOT NULL DEFAULT 'pendiente',
+	fecha_reserva DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	expira_en DATETIME NULL,
 	FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
-	FOREIGN KEY (funcion_id) REFERENCES funciones(id)
+	FOREIGN KEY (funcion_id) REFERENCES funciones(id),
+	UNIQUE (id, funcion_id)
 );
 
 
@@ -92,9 +94,10 @@ CREATE TABLE entradas (
 	reserva_id INT NOT NULL,
 	funcion_id INT NOT NULL,
 	butaca_id INT NOT NULL,
+	qr_codigo VARCHAR (255) NULL UNIQUE,
+	fecha_uso DATETIME NULL,
 	UNIQUE (funcion_id, butaca_id),
-	FOREIGN KEY (reserva_id) REFERENCES reservas(id) ON DELETE CASCADE,
-	FOREIGN KEY (funcion_id) REFERENCES funciones(id),
+	FOREIGN KEY (reserva_id, funcion_id) REFERENCES reservas(id, funcion_id) ON DELETE CASCADE,
 	FOREIGN KEY (butaca_id) REFERENCES butacas(id)
 );
 
@@ -104,7 +107,7 @@ CREATE TABLE servicios (
 	nombre VARCHAR(200) NOT NULL UNIQUE,
 	descripcion TEXT,
 	precio DECIMAL(10, 2) NOT NULL,
-	tipo ENUM ('comida', 'bebida', 'estacionamiento', 'vip', 'otro') NOT NULL DEFAULT 'otro',
+	tipo VARCHAR(100) NOT NULL,
 	disponible BOOLEAN NOT NULL DEFAULT TRUE
 );
 
