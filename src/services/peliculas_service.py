@@ -1,5 +1,6 @@
-from db.db import ejecutar_consulta, ejecutar_transaccion
+from db.db import ejecutar_consulta
 from src.constants import (
+    CAMPOS_PELICULA_ACTUALIZABLES,
     MSG_PELICULA_CREADA,
     MSG_PELICULA_MODIFICADA,
     MSG_PELICULA_ELIMINADA,
@@ -7,40 +8,32 @@ from src.constants import (
 )
 
 
-_CAMPOS_ACTUALIZABLES = (
-    "imdb_id",
-    "titulo",
-    "sinopsis",
-    "duracion_min",
-    "clasificacion",
-    "poster_url",
-    "fecha_estreno",
-    "activa",
-)
-
-
-def _verificar_generos(cursor, generos_ids):
+def _verificar_generos(generos_ids):
     if not generos_ids:
         return
 
     placeholders = ", ".join(["%s"] * len(generos_ids))
-    cursor.execute(
+    encontrados = ejecutar_consulta(
         f"SELECT id FROM generos WHERE id IN ({placeholders})",
         tuple(generos_ids),
     )
-    encontrados = {genero["id"] for genero in cursor.fetchall()}
+    if encontrados is None:
+        raise RuntimeError("No se pudieron verificar los géneros.")
+    encontrados = {genero["id"] for genero in encontrados}
     faltantes = set(generos_ids) - encontrados
     if faltantes:
         ids = ", ".join(str(genero_id) for genero_id in sorted(faltantes))
         raise ValueError(f"No existen los siguientes géneros: {ids}.")
 
 
-def _asociar_generos(cursor, pelicula_id, generos_ids):
-    if generos_ids:
-        cursor.executemany(
+def _asociar_generos(pelicula_id, generos_ids):
+    for genero_id in generos_ids:
+        filas_afectadas = ejecutar_consulta(
             "INSERT INTO pelicula_genero (pelicula_id, genero_id) VALUES (%s, %s)",
-            [(pelicula_id, genero_id) for genero_id in generos_ids],
+            (pelicula_id, genero_id),
         )
+        if filas_afectadas is None:
+            raise RuntimeError("No se pudo asociar el género a la película.")
 
 
 def obtener_peliculas():
@@ -82,34 +75,32 @@ def obtener_pelicula_id(id_pelicula, incluir_inactivas=False):
 def crear_pelicula(datos):
     generos_ids = [int(genero_id) for genero_id in datos.get("generos_ids", [])]
 
-    def insertar(cursor):
-        cursor.execute(
-            """
-            INSERT INTO peliculas (imdb_id, titulo, sinopsis, duracion_min, clasificacion, poster_url, fecha_estreno, activa)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, TRUE)
-            """,
-            (
-                datos.get("imdb_id").strip(),
-                datos.get("titulo").strip(),
-                datos.get("sinopsis"),
-                int(datos.get("duracion_min")),
-                datos.get("clasificacion"),
-                datos.get("poster_url"),
-                datos.get("fecha_estreno"),
-            ),
-        )
-        pelicula_id = cursor.lastrowid
-        _verificar_generos(cursor, generos_ids)
-        _asociar_generos(cursor, pelicula_id, generos_ids)
-        return pelicula_id
-
-    pelicula_id = ejecutar_transaccion(insertar)
+    _verificar_generos(generos_ids)
+    pelicula_id = ejecutar_consulta(
+        """
+        INSERT INTO peliculas (imdb_id, titulo, sinopsis, duracion_min, clasificacion, poster_url, fecha_estreno, activa)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, TRUE)
+        """,
+        (
+            datos.get("imdb_id").strip(),
+            datos.get("titulo").strip(),
+            datos.get("sinopsis"),
+            int(datos.get("duracion_min")),
+            datos.get("clasificacion"),
+            datos.get("poster_url"),
+            datos.get("fecha_estreno"),
+        ),
+        return_id=True,
+    )
+    if pelicula_id is None:
+        raise RuntimeError("No se pudo registrar la película.")
+    _asociar_generos(pelicula_id, generos_ids)
     return obtener_pelicula_id(pelicula_id), MSG_PELICULA_CREADA
 
 
 def modificar_pelicula(id_pelicula, datos):
     generos_ids = [int(genero_id) for genero_id in datos.get("generos_ids", [])]
-    campos = [campo for campo in _CAMPOS_ACTUALIZABLES if campo in datos]
+    campos = [campo for campo in CAMPOS_PELICULA_ACTUALIZABLES if campo in datos]
     valores = [datos[campo] for campo in campos]
     if "imdb_id" in datos:
         valores[campos.index("imdb_id")] = datos["imdb_id"].strip()
@@ -118,46 +109,46 @@ def modificar_pelicula(id_pelicula, datos):
     if "duracion_min" in datos:
         valores[campos.index("duracion_min")] = int(datos["duracion_min"])
 
-    def actualizar(cursor):
-        cursor.execute(
-            "SELECT id FROM peliculas WHERE id = %s AND activa = TRUE",
+    pelicula_actual = ejecutar_consulta(
+        "SELECT id FROM peliculas WHERE id = %s AND activa = TRUE",
+        (id_pelicula,),
+    )
+    if pelicula_actual is None:
+        raise RuntimeError("No se pudo consultar la película.")
+    if not pelicula_actual:
+        return None, MSG_PELICULA_NO_ENCONTRADA
+
+    _verificar_generos(generos_ids)
+
+    if campos:
+        asignaciones = ", ".join(f"{campo} = %s" for campo in campos)
+        filas_afectadas = ejecutar_consulta(
+            f"UPDATE peliculas SET {asignaciones} WHERE id = %s AND activa = TRUE",
+            tuple(valores + [id_pelicula]),
+        )
+        if filas_afectadas is None:
+            raise RuntimeError("No se pudo actualizar la película.")
+
+    if "generos_ids" in datos:
+        filas_eliminadas = ejecutar_consulta(
+            "DELETE FROM pelicula_genero WHERE pelicula_id = %s",
             (id_pelicula,),
         )
-        if not cursor.fetchone():
-            return False
+        if filas_eliminadas is None:
+            raise RuntimeError("No se pudieron actualizar los géneros de la película.")
+        _asociar_generos(id_pelicula, generos_ids)
 
-        if generos_ids:
-            _verificar_generos(cursor, generos_ids)
-
-        if campos:
-            asignaciones = ", ".join(f"{campo} = %s" for campo in campos)
-            cursor.execute(
-                f"UPDATE peliculas SET {asignaciones} WHERE id = %s",
-                tuple(valores + [id_pelicula]),
-            )
-
-        if "generos_ids" in datos:
-            cursor.execute(
-                "DELETE FROM pelicula_genero WHERE pelicula_id = %s",
-                (id_pelicula,),
-            )
-            _asociar_generos(cursor, id_pelicula, generos_ids)
-        return True
-
-    if not ejecutar_transaccion(actualizar):
-        return None, MSG_PELICULA_NO_ENCONTRADA
     return obtener_pelicula_id(id_pelicula, incluir_inactivas=True), MSG_PELICULA_MODIFICADA
 
 
 def bajar_pelicula(id_pelicula):
-    def dar_de_baja(cursor):
-        cursor.execute(
-            "UPDATE peliculas SET activa = FALSE WHERE id = %s AND activa = TRUE",
-            (id_pelicula,),
-        )
-        return cursor.rowcount > 0
-
-    if not ejecutar_transaccion(dar_de_baja):
+    filas_afectadas = ejecutar_consulta(
+        "UPDATE peliculas SET activa = FALSE WHERE id = %s AND activa = TRUE",
+        (id_pelicula,),
+    )
+    if filas_afectadas is None:
+        raise RuntimeError("No se pudo dar de baja la película.")
+    if filas_afectadas == 0:
         return False, MSG_PELICULA_NO_ENCONTRADA
     return True, MSG_PELICULA_ELIMINADA
 
@@ -185,11 +176,13 @@ def obtener_generos(pelicula_id=None):
 def crear_genero(datos):
     nombre = datos["nombre"].strip()
 
-    def insertar(cursor):
-        cursor.execute("INSERT INTO generos (nombre) VALUES (%s)", (nombre,))
-        return cursor.lastrowid
-
-    genero_id = ejecutar_transaccion(insertar)
+    genero_id = ejecutar_consulta(
+        "INSERT INTO generos (nombre) VALUES (%s)",
+        (nombre,),
+        return_id=True,
+    )
+    if genero_id is None:
+        raise RuntimeError("No se pudo registrar el género.")
     return {"id": genero_id, "nombre": nombre}, "Género creado con éxito"
 
 

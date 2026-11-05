@@ -46,24 +46,3 @@ def ejecutar_consulta(consulta, parametros=None, return_id=False):
             cursor.close()
         if conexion.is_connected():
             conexion.close()
-
-
-def ejecutar_transaccion(operacion):
-    conexion = obtener_conexion()
-    if not conexion:
-        raise RuntimeError("No se pudo establecer conexión con la base de datos.")
-
-    cursor = None
-    try:
-        cursor = conexion.cursor(dictionary=True)
-        resultado = operacion(cursor)
-        conexion.commit()
-        return resultado
-    except Exception:
-        conexion.rollback()
-        raise
-    finally:
-        if cursor is not None:
-            cursor.close()
-        if conexion.is_connected():
-            conexion.close()

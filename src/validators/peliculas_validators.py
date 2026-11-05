@@ -1,20 +1,11 @@
 from datetime import date
 
-from src.constants import MSG_DATOS_INVALIDOS
-
-_CAMPOS_PELICULA = {
-    "imdb_id",
-    "titulo",
-    "sinopsis",
-    "duracion_min",
-    "clasificacion",
-    "poster_url",
-    "fecha_estreno",
-    "activa",
-    "generos_ids",
-}
-_CAMPOS_CREACION = _CAMPOS_PELICULA - {"activa"}
-_CAMPOS_TEXTO_OPCIONALES = ("sinopsis", "clasificacion", "poster_url")
+from src.constants import (
+    CAMPOS_CREACION,
+    CAMPOS_PELICULA,
+    CAMPOS_TEXTO_OPCIONALES,
+    MSG_DATOS_INVALIDOS,
+)
 
 
 def _es_entero_positivo(valor):
@@ -55,7 +46,7 @@ def validar_creacion_pelicula(datos):
     if not isinstance(datos, dict) or not datos:
         return False, MSG_DATOS_INVALIDOS
 
-    campos_desconocidos = set(datos) - _CAMPOS_CREACION
+    campos_desconocidos = set(datos) - CAMPOS_CREACION
     if campos_desconocidos:
         return False, f"Campos no permitidos: {', '.join(sorted(campos_desconocidos))}."
 
@@ -75,7 +66,7 @@ def validar_creacion_pelicula(datos):
     if not _es_entero_positivo(duracion_min):
         return False, "El campo 'duracion_min' debe ser un número entero válido."
 
-    for campo in _CAMPOS_TEXTO_OPCIONALES:
+    for campo in CAMPOS_TEXTO_OPCIONALES:
         if campo in datos and datos[campo] is not None and not isinstance(datos[campo], str):
             return False, f"El campo '{campo}' debe ser texto o null."
     if "fecha_estreno" in datos:
@@ -95,10 +86,10 @@ def validar_actualizacion_pelicula(datos):
     if not isinstance(datos, dict) or not datos:
         return False, MSG_DATOS_INVALIDOS
 
-    campos_desconocidos = set(datos) - _CAMPOS_PELICULA
+    campos_desconocidos = set(datos) - CAMPOS_PELICULA
     if campos_desconocidos:
         return False, f"Campos no permitidos: {', '.join(sorted(campos_desconocidos))}."
-    if not set(datos) & _CAMPOS_PELICULA:
+    if not set(datos) & CAMPOS_PELICULA:
         return False, "Debe proporcionar al menos un campo para actualizar."
 
     if "imdb_id" in datos and (not isinstance(datos["imdb_id"], str) or not datos["imdb_id"].strip()):
@@ -113,7 +104,7 @@ def validar_actualizacion_pelicula(datos):
         valido, error = _validar_fecha_estreno(datos["fecha_estreno"])
         if not valido:
             return False, error
-    for campo in _CAMPOS_TEXTO_OPCIONALES:
+    for campo in CAMPOS_TEXTO_OPCIONALES:
         if campo in datos and datos[campo] is not None and not isinstance(datos[campo], str):
             return False, f"El campo '{campo}' debe ser texto o null."
     if "generos_ids" in datos:
@@ -145,11 +136,3 @@ def validar_genero(datos):
         return False, "Solo se permite el campo 'nombre'."
 
     return True, None
-
-
-def validar_asignacion_generos(datos):
-
-    if not isinstance(datos, dict):
-        return False, MSG_DATOS_INVALIDOS
-
-    return _validar_generos_ids(datos.get("generos_ids"), permitir_lista_vacia=True)
