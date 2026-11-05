@@ -51,7 +51,7 @@ def obtener_pelicula_por_id(id_pelicula):
 
 @peliculas_bp.route("/peliculas", methods=["POST"])
 def registrar_pelicula():
-    error_acceso = validar_admin
+    error_acceso = validar_admin()
     if error_acceso:
         return error_acceso
     
