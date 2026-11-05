@@ -1,5 +1,5 @@
 from db.db import ejecutar_consulta
-from src.constantes import (
+from src.constants import (
     MSG_PELICULA_CREADA,
     MSG_PELICULA_MODIFICADA,
     MSG_PELICULA_ELIMINADA,

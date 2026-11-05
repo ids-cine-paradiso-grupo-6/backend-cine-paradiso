@@ -1,4 +1,4 @@
-from src.constantes import MSG_DATOS_INVALIDOS
+from src.constants import MSG_DATOS_INVALIDOS
 
 def validar_creacion_pelicula(datos):
 

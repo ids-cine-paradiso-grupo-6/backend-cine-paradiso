@@ -1,6 +1,6 @@
 from flask import Blueprint, request
-from src.utiles import responder_json, responder_error, validar_admin
-from src.constantes import (
+from src.utils import responder_json, responder_error, validar_admin
+from src.constants import (
     MSG_RECURSO_NO_ENCONTRADO,
     MSG_ERROR_SERVIDOR
 )
@@ -11,7 +11,7 @@ from src.validators.peliculas_validators import (
     validar_genero,
     validar_asignacion_generos
 )
-from src.services.peliculas_servicios import (
+from src.services.peliculas_service import (
     obtener_peliculas,
     obtener_pelicula_id,
     crear_pelicula,
