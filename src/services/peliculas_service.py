@@ -110,7 +110,7 @@ def modificar_pelicula(id_pelicula, datos):
         valores[campos.index("duracion_min")] = int(datos["duracion_min"])
 
     pelicula_actual = ejecutar_consulta(
-        "SELECT id FROM peliculas WHERE id = %s AND activa = TRUE",
+        "SELECT id FROM peliculas WHERE id = %s",
         (id_pelicula,),
     )
     if pelicula_actual is None:
@@ -123,7 +123,7 @@ def modificar_pelicula(id_pelicula, datos):
     if campos:
         asignaciones = ", ".join(f"{campo} = %s" for campo in campos)
         filas_afectadas = ejecutar_consulta(
-            f"UPDATE peliculas SET {asignaciones} WHERE id = %s AND activa = TRUE",
+            f"UPDATE peliculas SET {asignaciones} WHERE id = %s",
             tuple(valores + [id_pelicula]),
         )
         if filas_afectadas is None:
