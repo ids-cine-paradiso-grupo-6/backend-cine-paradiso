@@ -1,97 +1,174 @@
-from flask import request, Blueprint
-from src.constants import DB_CONFIG
-from mysql.connector import IntegrityError
-import werkzeug.security
 import mysql.connector
-
-def obtener_usuarios():
-    conn = mysql.connector.connect(**DB_CONFIG)
-    cursor = conn.cursor(dictionary=True)
-    cursor.execute("SELECT id, nombre_completo, email, rol FROM usuarios")
-    usuarios = cursor.fetchall()
-    cursor.close()
-    conn.close()
-    return usuarios
-
-def obtener_usuario_por_id(usuario_id):
-    conn = mysql.connector.connect(**DB_CONFIG)
-    cursor = conn.cursor(dictionary=True)
-    cursor.execute("SELECT id, nombre_completo, email, rol FROM usuarios WHERE id = %s", (usuario_id,))
-    usuario = cursor.fetchone()
-    cursor.close()
-    conn.close()
-    return usuario
-
-def crear_usuario(data):
-    conn = mysql.connector.connect(**DB_CONFIG)
-    cursor = conn.cursor()
+from src.constants import DB_CONFIG
+def obtener_usuario_por_token_sesion(auth_header):
+    token = auth_header.split(' ')[1]
+    conexion = None
+    cursor = None
     try:
-        clave = data['clave'] 
-        rol = data.get('rol', 'cliente')
-        
-        query = """
-            INSERT INTO usuarios (nombre_completo, email, clave, rol)
-            VALUES (%s, %s, %s, %s)
-        """
-        cursor.execute(query, (data['nombre_completo'], data['email'], clave, rol))
-        conn.commit()
-        usuario_id = cursor.lastrowid
-        
-        return {"id": usuario_id, "nombre_completo": data['nombre_completo'], "email": data['email'], "rol": rol}, None
-    except Exception as e:
-        conn.rollback()
-        return None, str(e)
-    finally:
-        cursor.close()
-        conn.close()
+        conexion = mysql.connector.connect(**DB_CONFIG)
+        cursor = conexion.cursor(dictionary=True, buffered=True)
+        cursor.execute("SELECT id, nombre_completo, email, rol FROM usuarios WHERE token_sesion = %s", (token,))
+        usuario = cursor.fetchone()
+        if not usuario:
+            return {"error": "Token invalido o sesion expirada"}, 401
 
-def modificar_usuario(usuario_id, data):
-    conn = mysql.connector.connect(**DB_CONFIG)
-    cursor = conn.cursor()
+        return {
+            "id": usuario["id"],
+            "nombre_completo": usuario["nombre_completo"],
+            "email": usuario["email"],
+            "rol": usuario["rol"]
+        }, 200
+    except mysql.connector.Error as err:
+        if conexion:
+            conexion.rollback()
+        return {"error": f"Error en la base de datos: {err}"}, 500
+    finally:
+        if cursor:
+            cursor.close()
+        if conexion:
+            conexion.close()
+
+def cambiar_nombre(auth_header, nombre_actualizado):
+    token = auth_header.split(' ')[1]
+    conexion = None
+    cursor = None
+    try:
+        conexion = mysql.connector.connect(**DB_CONFIG)
+        cursor = conexion.cursor(dictionary=True)
+        cursor.execute("SELECT id, nombre_completo FROM usuarios WHERE token_sesion = %s", (token,))
+        usuario = cursor.fetchone()
+        if not usuario:
+            return {"error": "Token invalido o sesion expirada"}, 401
+        
+        cursor.execute("UPDATE usuarios SET nombre_completo = %s WHERE id = %s", (nombre_actualizado, usuario["id"]))
+        conexion.commit()
+        return {
+            "id": usuario["id"],
+            "nombre_completo": usuario["nombre_completo"]
+        }, 200
+    except mysql.connector.Error as err:
+        if conexion:
+            conexion.rollback()
+        return {"error": f"Error en la base de datos: {err}"}, 500
+    finally:
+        if cursor:
+            cursor.close()
+        if conexion:
+            conexion.close()
+
+def listar_usuarios_service(auth_header):
+    token = auth_header.split(" ")[1]
+    conexion = None
+    cursor = None
+    try:
+        conexion = mysql.connector.connect(**DB_CONFIG)
+        cursor = conexion.cursor(dictionary=True)
+        cursor.execute("SELECT rol FROM usuarios WHERE token_sesion = %s", (token,))
+        resultado = cursor.fetchone()
+        if not resultado or resultado['rol'] != 'admin':
+            return {"error": "Acceso denegado: Se requiere rol de administrador"}, 403
+        
+        cursor.execute("SELECT id, nombre_completo, email, rol, cuenta_confirmada FROM usuarios")
+        usuarios = cursor.fetchall()
+        return usuarios, 200
+    except mysql.connector.Error as err:
+        if conexion:
+            conexion.rollback()
+        return {"error": f"Error en la base de datos: {err}"}, 500
+    finally:
+        if cursor:
+            cursor.close()
+        if conexion:
+            conexion.close()
+def obtener_usuario_id_service(auth_header, id):
+    token = auth_header.split(" ")[1]
+    conexion = None
+    cursor = None
+    try:
+        conexion = mysql.connector.connect(**DB_CONFIG)
+        cursor = conexion.cursor(dictionary=True)
+        cursor.execute("SELECT rol FROM usuarios WHERE token_sesion = %s", (token,))
+        resultado = cursor.fetchone()
+        if not resultado or resultado['rol'] != 'admin':
+            return {"error": "Acceso denegado: Se requiere rol de administrador"}, 403
+        
+        cursor.execute("SELECT id, nombre_completo, email, rol, cuenta_confirmada FROM usuarios WHERE id = %s", (id,))
+        usuario = cursor.fetchone()
+        if not usuario:
+            return {"error": "Usuario no encontrado"}, 404
+        return usuario, 200
+    except mysql.connector.Error as err:
+        if conexion:
+            conexion.rollback()
+        return {"error": f"Error en la base de datos: {err}"}, 500
+    finally:
+        if cursor:
+            cursor.close()
+        if conexion:
+            conexion.close()
+
+def modificar_rol_usuarios_service(id, auth_header, rol_ingresado):
+    token = auth_header.split(" ")[1]
+    conexion = None
+    cursor = None
+    try:
+        conexion = mysql.connector.connect(**DB_CONFIG)
+        cursor = conexion.cursor(dictionary=True)
+
+        cursor.execute("SELECT rol FROM usuarios WHERE token_sesion = %s", (token,))
+        resultado = cursor.fetchone()
+
+        if not resultado or resultado['rol'] != 'admin':
+            return{"error": "Acceso denegado: Se requiere rol de administrador."}, 403
+        
+        cursor.execute("UPDATE usuarios SET rol = %s WHERE id = %s", (rol_ingresado, id))
+        conexion.commit()
+
+        return {
+            "mensaje": "Rol actualizado con exito",
+            "id": id,
+            "rol" : rol_ingresado
+        }, 200
     
-    campos = []
-    valores = []
+    except mysql.connector.Error as err:
+        if conexion:
+            conexion.rollback()
+        return {"error": f"Error en la base de datos: {err}"}, 500
+    finally:
+        if cursor:
+            cursor.close()
+        if conexion:
+            conexion.close()
+
+def eliminar_usuario_id_service(id, auth_header):
+    token = auth_header.split(" ")[1]
+    conexion = None
+    cursor = None
+    try:
+        conexion = mysql.connector.connect(**DB_CONFIG)
+        cursor = conexion.cursor(dictionary=True)
     
-    for campo in ['nombre_completo', 'email', 'rol']:
-        if campo in data:
-            campos.append(f"{campo} = %s")
-            valores.append(data[campo])
+        cursor.execute("SELECT rol FROM usuarios WHERE token_sesion = %s", (token,))
+        resultado = cursor.fetchone()
+    
+        if not resultado or resultado['rol'] != 'admin':
+            return{"error": "Acceso denegado: Se requiere rol de administrador."}, 403
             
-    if 'clave' in data:
-        campos.append("clave = %s")
-        valores.append(data['clave'])
+        cursor.execute("DELETE FROM usuarios WHERE id = %s", (id,))
+        conexion.commit()
+        if cursor.rowcount == 0:
+            return {"error": "No se encontró un usuario con ese ID."}, 404
+        return {
+                "mensaje": f"Usuario con ID {id} eliminado correctamente"
+            }, 200
             
-    if not campos:
-        return None, "No hay campos para actualizar"
+    except mysql.connector.Error as err:
+        if conexion:
+            conexion.rollback()
+        return {"error": f"Error en la base de datos: {err}"}, 500
+    finally:
+        if cursor:
+            cursor.close()
+        if conexion:
+            conexion.close()
         
-    valores.append(usuario_id)
-    query = f"UPDATE usuarios SET {', '.join(campos)} WHERE id = %s"
-    
-    try:
-        cursor.execute(query, tuple(valores))
-        conn.commit()
-        if cursor.rowcount == 0:
-            return None, "Usuario no encontrado"
-        return {"mensaje": "Usuario actualizado exitosamente"}, None
-    except Exception as e:
-        conn.rollback()
-        return None, str(e)
-    finally:
-        cursor.close()
-        conn.close()
-
-def eliminar_usuario(usuario_id):
-    conn = mysql.connector.connect(**DB_CONFIG)
-    cursor = conn.cursor()
-    try:
-        cursor.execute("DELETE FROM usuarios WHERE id = %s", (usuario_id,))
-        conn.commit()
-        if cursor.rowcount == 0:
-            return False, "Usuario no encontrado"
-        return True, None
-    except Exception as e:
-        conn.rollback()
-        return False, str(e)
-    finally:
-        cursor.close()
-        conn.close()
