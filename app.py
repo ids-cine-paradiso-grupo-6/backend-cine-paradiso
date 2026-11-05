@@ -18,6 +18,7 @@ def create_app():
 	app.register_blueprint(locales_salas_bp)
 	app.register_blueprint(servicios_bp)
 	app.register_blueprint(funciones_bp)
+	app.register_blueprint(peliculas_bp)
 	app.register_blueprint(compras_bp)
 	app.register_blueprint(estadisticas_bp)
 	app.register_blueprint(auth_bp)
