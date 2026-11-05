@@ -1,0 +1,20 @@
+{% extends "emails/base.html" %}
+{% block preheader %}Cine Paradiso - recuperar contraseña{% endblock %}
+{% block contenido %}
+ <h1 style="margin:0 0 16px; font-size:24px;">
+    ¿Olvidaste tu contraseña?
+  </h1>
+  <p style="margin:0; font-size:15px; font-weight:normal; color:#cccccc; line-height:1.6;">
+   Hola {{nombre}}, recibimos un pedido de recuperacion de contraseña de tu cuenta.<br>
+    para restablecerla presione el siguiente boton.
+  </p>
+  <!-- en envios de mail se usa etiqueta <a> y no etiqueta <button> porque para la etiqueta <button> es necesario ejecutar codigo JS y los templates de los mails no lo ejecutan -->
+  <!-- lo que se hace entonces es usar la etiqueta de hipervinculos y darle un estilo para que parezca un button -->
+  <a href="{{ url_login }}" style="display:inline-block; margin-top:28px; padding:14px 32px; background-color:#c8102e; color:#ffffff; font-size:15px; font-weight:bold; text-decoration:none; border-radius:4px;">
+  Recuperar contraseña
+</a>
+<p style="margin:0; font-size:12px;margin-top:20px; color:#b58686; line-height:1.6;font-weight: 300;">
+    Si no solicitaste este cambio, ignora este mail
+  </p>
+
+{% endblock %}

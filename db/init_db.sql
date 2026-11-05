@@ -7,8 +7,12 @@ CREATE TABLE usuarios (
 	nombre_completo VARCHAR(100) NOT NULL,
 	email VARCHAR(200) NOT NULL UNIQUE,
 	clave VARCHAR(200) NOT NULL,
-	rol ENUM('cliente', 'admin') NOT NULL DEFAULT 'cliente'
+	rol VARCHAR(100) NOT NULL DEFAULT 'cliente',
+	token_verificacion VARCHAR(255) NULL,
+	token_sesion VARCHAR(255) NULL,
+	cuenta_confirmada BOOLEAN NOT NULL DEFAULT FALSE
 );
+
 CREATE TABLE locales (
 	id INT AUTO_INCREMENT PRIMARY KEY,
 	nombre VARCHAR(100) NOT NULL UNIQUE,
@@ -66,7 +70,7 @@ CREATE TABLE funciones (
 	pelicula_id INT NOT NULL,
 	fecha_hora DATETIME NOT NULL,
 	precio DECIMAL(10, 2) NOT NULL,
-	idioma VARCHAR(20) NOT NULL DEFAULT 'Español',
+	idioma VARCHAR(20) NOT NULL DEFAULT 'Espanol',
 	UNIQUE (sala_id, fecha_hora),
 	FOREIGN KEY (sala_id) REFERENCES salas(id),
 	FOREIGN KEY (pelicula_id) REFERENCES peliculas(id)
@@ -78,10 +82,12 @@ CREATE TABLE reservas (
 	usuario_id INT NOT NULL,
 	funcion_id INT NOT NULL,
 	total DECIMAL(10, 2) NOT NULL,
-	estado ENUM('pendiente', 'confirmada', 'cancelada') NOT NULL DEFAULT 'pendiente',
-	fecha_reserva TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	estado VARCHAR(100) NOT NULL DEFAULT 'pendiente',
+	fecha_reserva DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	expira_en DATETIME NULL,
 	FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
-	FOREIGN KEY (funcion_id) REFERENCES funciones(id)
+	FOREIGN KEY (funcion_id) REFERENCES funciones(id),
+	UNIQUE (id, funcion_id)
 );
 
 
@@ -90,9 +96,11 @@ CREATE TABLE entradas (
 	reserva_id INT NOT NULL,
 	funcion_id INT NOT NULL,
 	butaca_id INT NOT NULL,
+	qr_codigo VARCHAR (255) NULL UNIQUE,
+	estado VARCHAR(100) NOT NULL DEFAULT 'valida',
+	fecha_uso DATETIME NULL,
 	UNIQUE (funcion_id, butaca_id),
-	FOREIGN KEY (reserva_id) REFERENCES reservas(id) ON DELETE CASCADE,
-	FOREIGN KEY (funcion_id) REFERENCES funciones(id),
+	FOREIGN KEY (reserva_id, funcion_id) REFERENCES reservas(id, funcion_id) ON DELETE CASCADE,
 	FOREIGN KEY (butaca_id) REFERENCES butacas(id)
 );
 
@@ -102,7 +110,7 @@ CREATE TABLE servicios (
 	nombre VARCHAR(200) NOT NULL UNIQUE,
 	descripcion TEXT,
 	precio DECIMAL(10, 2) NOT NULL,
-	tipo ENUM ('comida', 'bebida', 'estacionamiento', 'vip', 'otro') NOT NULL DEFAULT 'otro',
+	tipo VARCHAR(100) NOT NULL,
 	disponible BOOLEAN NOT NULL DEFAULT TRUE
 );
 
@@ -152,7 +160,15 @@ CROSS JOIN (
 
 INSERT INTO servicios (nombre, descripcion, precio, tipo) VALUES
     ('Combo Pochoclo Grande + 2 Gaseosas', 'Balde gigante de pochoclo y dos vasos de 500ml', 10000.00, 'comida'),
-    ('Nachos con Queso', 'Porción de nachos crujientes con dip de queso cheddar caliente', 8000.00, 'comida'),
-    ('Estacionamiento por Función', 'Estacionamiento cubierto exclusivo dentro del complejo', 2000.00, 'estacionamiento'),
-    ('Acceso VIP Sala Lounge', 'Acceso a la sala de espera preferencial con bebidas de cortesía', 15000.00, 'vip'),
+    ('Nachos con Queso', 'Porcion de nachos crujientes con dip de queso cheddar caliente', 8000.00, 'comida'),
+    ('Estacionamiento por Funcion', 'Estacionamiento cubierto exclusivo dentro del complejo', 2000.00, 'estacionamiento'),
+    ('Acceso VIP Sala Lounge', 'Acceso a la sala de espera preferencial con bebidas de cortesia', 15000.00, 'vip'),
     ('Agua Mineral 500ml', 'Botella de agua mineral sin gas', 1500.00, 'bebida');
+
+INSERT INTO usuarios (nombre_completo, email, clave, rol, cuenta_confirmada) VALUES(
+	'Administrador',
+	'admin@cineparadiso.com',
+	'$2b$12$jJ26BxGj9WyDilo0K9Ur3OsX9bsi/5SE5bGmHvNp2DCB7ZFaJ1fDW',
+	'admin',
+	1
+);
