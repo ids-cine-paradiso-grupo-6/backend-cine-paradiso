@@ -9,8 +9,10 @@ CREATE TABLE usuarios (
 	clave VARCHAR(200) NOT NULL,
 	rol VARCHAR(100) NOT NULL DEFAULT 'cliente',
 	token_verificacion VARCHAR(255) NULL,
+	token_sesion VARCHAR(255) NULL,
 	cuenta_confirmada BOOLEAN NOT NULL DEFAULT FALSE
 );
+
 CREATE TABLE locales (
 	id INT AUTO_INCREMENT PRIMARY KEY,
 	nombre VARCHAR(100) NOT NULL UNIQUE,
@@ -95,6 +97,7 @@ CREATE TABLE entradas (
 	funcion_id INT NOT NULL,
 	butaca_id INT NOT NULL,
 	qr_codigo VARCHAR (255) NULL UNIQUE,
+	estado VARCHAR(100) NOT NULL DEFAULT 'valida',
 	fecha_uso DATETIME NULL,
 	UNIQUE (funcion_id, butaca_id),
 	FOREIGN KEY (reserva_id, funcion_id) REFERENCES reservas(id, funcion_id) ON DELETE CASCADE,
@@ -161,3 +164,11 @@ INSERT INTO servicios (nombre, descripcion, precio, tipo) VALUES
     ('Estacionamiento por Funcion', 'Estacionamiento cubierto exclusivo dentro del complejo', 2000.00, 'estacionamiento'),
     ('Acceso VIP Sala Lounge', 'Acceso a la sala de espera preferencial con bebidas de cortesia', 15000.00, 'vip'),
     ('Agua Mineral 500ml', 'Botella de agua mineral sin gas', 1500.00, 'bebida');
+
+INSERT INTO usuarios (nombre_completo, email, clave, rol, cuenta_confirmada) VALUES(
+	'Administrador',
+	'admin@cineparadiso.com',
+	'$2b$12$jJ26BxGj9WyDilo0K9Ur3OsX9bsi/5SE5bGmHvNp2DCB7ZFaJ1fDW',
+	'admin',
+	1
+);

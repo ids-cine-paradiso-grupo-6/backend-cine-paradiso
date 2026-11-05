@@ -12,8 +12,7 @@ def registro():
     if error_validacion:
         return jsonify(error_validacion[0]), error_validacion[1]
 
-    resultado, status_code = crear_cliente_service(data)
-    
+    resultado, status_code = crear_cliente_service(data) 
     return jsonify(resultado), status_code
 
 @auth_bp.route('/confirmar-cuenta', methods=['POST', 'GET'])

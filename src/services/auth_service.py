@@ -22,7 +22,6 @@ def crear_cliente_service(data):
         if cliente_existente:
             return {"error": "El correo ya está registrado."}, 409
 
-        
         hashed_clave = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
         token_verificacion = secrets.token_urlsafe(32)
 
@@ -123,9 +122,10 @@ def login_usuario_service(data):
             return {"error": "La cuenta no está confirmada. Por favor, verifica tu correo antes de iniciar sesión."}, 403
 
         token_acceso = secrets.token_hex(32)
+        cursor.execute("UPDATE usuarios SET token_sesion = %s WHERE id = %s", (token_acceso, usuario["id"]))
+        conexion.commit()
         return {
             "message": "¡Inicio de sesión exitoso!",
-            "access_token": token_acceso,
             "usuario": {
                 "id": usuario["id"],
                 "nombre": usuario["nombre_completo"],
@@ -134,13 +134,15 @@ def login_usuario_service(data):
         }, 200
 
     except mysql.connector.Error as err:
+        if conexion:
+            conexion.rollback()
         return {"error": f"Error en la base de datos: {err}"}, 500
-
     finally:
         if cursor:
             cursor.close()
         if conexion:
             conexion.close()
+
 def recuperar_clave_service(data):
     email = data.get("email")
     if not email:

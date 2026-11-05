@@ -1,91 +1,89 @@
 from flask import Blueprint, request, jsonify
-from src.validators.usuarios_validator import validar_usuario_post, validar_usuario_patch
-from src.services.usuarios_service import (
-    obtener_usuarios,
-    obtener_usuario_por_id,
-    crear_usuario,
-    modificar_usuario,
-    eliminar_usuario
-)
+from src.validators.usuarios_validator import validar_token_sesion
+from src.services.usuarios_service import obtener_usuario_por_token_sesion, cambiar_nombre, listar_usuarios_service, obtener_usuario_id_service, modificar_rol_usuarios_service, eliminar_usuario_id_service
 
 usuarios_bp = Blueprint('usuarios', __name__)
 
-# RUTAS DEL USUARIO LOGUEADO (/me)
-
 @usuarios_bp.route('/usuarios/me', methods=['GET'])
-def get_perfil_me():
-    # usuario_id = obtener_id_del_token() 
-    usuario_id = request.args.get('user_id', 1, type=int) # Mockeo temporal para probar
-    
-    usuario = obtener_usuario_por_id(usuario_id)
-    if not usuario:
-        return jsonify({"error": "Usuario no encontrado"}), 404
-    return jsonify(usuario), 200
+def obtener_mi_perfil():
+    error_validacion = validar_token_sesion()
+    if error_validacion:
+        return jsonify({"error": error_validacion["error"]}), error_validacion["status"]
+    auth_header = request.headers.get("Authorization")
+
+    resultado, status_code = obtener_usuario_por_token_sesion(auth_header)
+    return jsonify(resultado), status_code
 
 @usuarios_bp.route('/usuarios/me', methods=['PATCH'])
-def patch_perfil_me():
-    usuario_id = request.args.get('user_id', 1, type=int)
+def madificar_mi_perfil():
+    error_validacion = validar_token_sesion()
+    if error_validacion:
+        return jsonify({"error": error_validacion["error"]}), error_validacion["status"]
     
-    data = request.get_json()
-    errores = validar_usuario_patch(data)
-    if errores:
-        return jsonify({"errores": errores}), 400
-        
-    resultado, error = modificar_usuario(usuario_id, data)
-    if error:
-        return jsonify({"error": "Error al actualizar. Verifica que el email no esté en uso."}), 409
-        
-    return jsonify(resultado), 200
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "El body debe ser un JSON con la clave nombre_completo"}), 400
+    
+    nombre_nuevo = data.get("nombre_completo")
+    if not isinstance(nombre_nuevo, str) or not nombre_nuevo.strip():
+        return jsonify({"error": "No ingresaste tu nuevo nombre"}), 400
+    
+    nombre_actualizado = nombre_nuevo.strip()
+    auth_header = request.headers.get("Authorization")
 
-
-# RUTAS DE ADMINISTRACIÓN
+    resultado, status_code = cambiar_nombre(auth_header, nombre_actualizado)
+    return jsonify(resultado), status_code
 
 @usuarios_bp.route('/usuarios', methods=['GET'])
-def get_usuarios():
-    usuarios = obtener_usuarios()
-    return jsonify(usuarios), 200
+def listar_usuarios():
+    error_validacion = validar_token_sesion()
+
+    if error_validacion:
+        return jsonify({"error": error_validacion["error"]}), error_validacion["status"]
+    
+    auth_header = request.headers.get("Authorization")
+
+    resultado, status_code = listar_usuarios_service(auth_header)
+    return jsonify(resultado), status_code
 
 @usuarios_bp.route('/usuarios/<int:id>', methods=['GET'])
-def get_usuario_detalle(id):
-    usuario = obtener_usuario_por_id(id)
-    if not usuario:
-        return jsonify({"error": "Usuario no encontrado"}), 404
-    return jsonify(usuario), 200
+def obtener_usuario_id(id):
+    error_validacion = validar_token_sesion()
+    if error_validacion:
+            return jsonify({"error": error_validacion["error"]}), error_validacion["status"]
+    auth_header = request.headers.get("Authorization")
 
-@usuarios_bp.route('/usuarios', methods=['POST'])
-def post_usuario():
-    data = request.get_json()
-    errores = validar_usuario_post(data)
-    if errores:
-        return jsonify({"errores": errores}), 400
-        
-    nuevo_usuario, error = crear_usuario(data)
-    if error:
-        return jsonify({"error": "Error al crear el usuario. El email ya podría estar registrado."}), 409
-        
-    return jsonify(nuevo_usuario), 201
+    resultado, status_code = obtener_usuario_id_service(auth_header, id)
+    return jsonify(resultado), status_code
 
 @usuarios_bp.route('/usuarios/<int:id>', methods=['PATCH'])
-def patch_usuario(id):
-    data = request.get_json()
-    errores = validar_usuario_patch(data)
-    if errores:
-        return jsonify({"errores": errores}), 400
-        
-    resultado, error = modificar_usuario(id, data)
-    if error:
-        if "no encontrado" in error:
-            return jsonify({"error": error}), 404
-        return jsonify({"error": "Error al modificar el usuario. El email podría estar en uso."}), 409
-        
-    return jsonify(resultado), 200
+def modificar_rol_usuario(id):
+    error_validacion = validar_token_sesion()
+    if error_validacion:
+        return jsonify({"error": error_validacion["error"]}), error_validacion["status"]
+    
+    auth_header = request.headers.get("Authorization")
 
+    data_ingresada = request.get_json(silent=True)
+    if not isinstance(data_ingresada, dict):
+        return jsonify({"error": "El body debe ser un JSON con la clave rol"}), 400
+    
+    rol_ingresado = data_ingresada.get("rol")
+    if not isinstance(rol_ingresado, str) or not rol_ingresado.strip():
+            return jsonify({"error": "No ingresaste el nuevo rol"}), 400
+    
+    if rol_ingresado != "admin" and rol_ingresado != "cliente":
+         return jsonify({"error": "Debes ingresar como rol 'admin' o 'cliente'"}), 400
+    
+    resultado, status_code = modificar_rol_usuarios_service(id, auth_header, rol_ingresado)
+    return jsonify(resultado), status_code
 @usuarios_bp.route('/usuarios/<int:id>', methods=['DELETE'])
-def delete_usuario(id):
-    exito, error = eliminar_usuario(id)
-    if not exito:
-        if "no encontrado" in error:
-            return jsonify({"error": error}), 404
-        return jsonify({"error": "No se puede eliminar el usuario porque tiene reservas asociadas."}), 409
-        
-    return jsonify({"mensaje": "Usuario eliminado exitosamente"}), 200
+def eliminar_usuario_id(id):
+    error_validacion = validar_token_sesion()
+    if error_validacion:
+        return jsonify({"error": error_validacion["error"]}), error_validacion["status"]
+    
+    auth_header = request.headers.get("Authorization")
+
+    resultado, status_code = eliminar_usuario_id_service(id, auth_header)
+    return jsonify(resultado), status_code

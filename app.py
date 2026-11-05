@@ -6,6 +6,7 @@ from src.routes.servicios_routes import servicios_bp
 from src.routes.funciones_routes import funciones_bp
 from src.routes.compras import compras_bp
 from src.routes.auth_routes import auth_bp
+from src.routes.usuarios_routes import usuarios_bp
 
 load_dotenv()
 
@@ -18,6 +19,7 @@ def create_app():
 	app.register_blueprint(funciones_bp)
 	app.register_blueprint(compras_bp)
 	app.register_blueprint(auth_bp)
+	app.register_blueprint(usuarios_bp)
 
 	@app.errorhandler(404)
 	def not_found(_error):
@@ -48,10 +50,10 @@ def create_app():
 		}]}), 400
 
 	@app.errorhandler(Exception)
-	def internal_error(_error):
+	def internal_error(error):
 		return jsonify({"errors": [{
 			"code": "ERROR_INTERNO",
-			"message": "Ocurrió un error interno",
+			"message": str(error),
 			"level": "error",
 			"description": "El servidor no pudo completar la solicitud"
 		}]}), 500
