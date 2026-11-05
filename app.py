@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 from src.routes.locales_salas_routes import locales_salas_bp
 from src.routes.servicios_routes import servicios_bp
 from src.routes.funciones_routes import funciones_bp
+from src.routes.peliculas_routes import peliculas_bp
 from src.routes.compras import compras_bp
 from src.routes.estadisticas_routes import estadisticas_bp
 from src.routes.auth_routes import auth_bp
