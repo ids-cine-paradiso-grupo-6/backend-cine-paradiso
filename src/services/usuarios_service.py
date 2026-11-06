@@ -171,4 +171,4 @@ def eliminar_usuario_id_service(id, auth_header):
             cursor.close()
         if conexion:
             conexion.close()
-        
+
