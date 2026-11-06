@@ -121,15 +121,16 @@ def login_usuario_service(data):
         if not usuario["cuenta_confirmada"]:
             return {"error": "La cuenta no está confirmada. Por favor, verifica tu correo antes de iniciar sesión."}, 403
 
-        token_acceso = secrets.token_hex(32)
-        cursor.execute("UPDATE usuarios SET token_sesion = %s WHERE id = %s", (token_acceso, usuario["id"]))
+        token_sesion = secrets.token_hex(32)
+        cursor.execute("UPDATE usuarios SET token_sesion = %s WHERE id = %s", (token_sesion, usuario["id"]))
         conexion.commit()
         return {
             "message": "¡Inicio de sesión exitoso!",
             "usuario": {
                 "id": usuario["id"],
                 "nombre": usuario["nombre_completo"],
-                "email": usuario["email"]
+                "email": usuario["email"],
+                "token_sesion": token_sesion
             }
         }, 200
 
@@ -244,7 +245,8 @@ def cerrar_sesion_usuario(auth_header):
         if cursor.rowcount == 0:
             return {"error": "Token no encontrado o sesion ya cerrada"}, 404
 
-        return {"mensaje": "Sesion cerrada con exito"}, 200
+        return {"mensaje": "Sesion cerrada con exito",
+                "token_sesion": token}, 200
 
     except mysql.connector.Error as err:
         if conexion:
