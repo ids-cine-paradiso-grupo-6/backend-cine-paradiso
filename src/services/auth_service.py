@@ -229,3 +229,29 @@ def restablecer_clave_service(data):
             cursor.close()
         if conexion:
             conexion.close()
+
+def cerrar_sesion_usuario(auth_header):
+    token = auth_header.split(" ")[1]
+    conexion = None
+    cursor = None
+    try:
+        conexion = mysql.connector.connect(**DB_CONFIG)
+        cursor = conexion.cursor()
+    
+        cursor.execute("UPDATE usuarios SET token_sesion = NULL WHERE token_sesion = %s", (token,))
+        conexion.commit()
+        
+        if cursor.rowcount == 0:
+            return {"error": "Token no encontrado o sesion ya cerrada"}, 404
+
+        return {"mensaje": "Sesion cerrada con exito"}, 200
+
+    except mysql.connector.Error as err:
+        if conexion:
+            conexion.rollback()
+        return {"error": f"Error en la base de datos: {err}"}, 500
+    finally:
+        if cursor:
+            cursor.close()
+        if conexion:
+            conexion.close()

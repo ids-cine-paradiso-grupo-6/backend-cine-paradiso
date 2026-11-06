@@ -1,4 +1,4 @@
-from flask import jsonify
+from flask import jsonify, request
 
 def validar_registro(data):
     if not data:
@@ -53,4 +53,19 @@ def validar_restablecer_clave(data):
     if not nueva_clave or not isinstance(nueva_clave, str) or not nueva_clave.strip():
         return {"error": "El campo 'nueva_clave' es obligatorio."}, 400
 
+    return None
+
+def validar_token_sesion():
+    auth_header = request.headers.get('Authorization')
+
+    if not auth_header:
+        return {"error": "El encabezado de authorization es obligatorio.", "status": 401}
+
+    try:
+        tipo, token = auth_header.split(' ')
+        if tipo.lower() != 'bearer' or not token:
+            return {"error": "Formato de token invalido. Debe ser: Bearer <token>", "status": 401}
+    except (ValueError, AttributeError):
+        return {"error": "Formato de token invalido. Debe ser Bearer <token>", "status": 401}
+    
     return None
