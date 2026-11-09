@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
-from src.validators.auth_validator import validar_registro, validar_login, validar_recuperar_clave, validar_restablecer_clave
-from src.services.auth_service import crear_cliente_service, confirmar_cuenta_service, login_usuario_service, recuperar_clave_service, restablecer_clave_service
+from src.validators.auth_validator import validar_registro, validar_login, validar_recuperar_clave, validar_restablecer_clave, validar_token_sesion
+from src.services.auth_service import crear_cliente_service, confirmar_cuenta_service, login_usuario_service, recuperar_clave_service, restablecer_clave_service, cerrar_sesion_usuario
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -37,6 +37,17 @@ def login():
         return jsonify(error_validacion[0]), error_validacion[1]
 
     resultado, status_code = login_usuario_service(data)
+    return jsonify(resultado), status_code
+
+@auth_bp.route('/logout', methods=['POST'])
+def logout():
+    error_validacion = validar_token_sesion()
+    if error_validacion:
+        return jsonify({"error": error_validacion["error"]}), error_validacion["status"]
+    
+    auth_header = request.headers.get("Authorization")
+
+    resultado, status_code = cerrar_sesion_usuario(auth_header)
     return jsonify(resultado), status_code
 
 @auth_bp.route('/recuperar-clave', methods=['POST'])

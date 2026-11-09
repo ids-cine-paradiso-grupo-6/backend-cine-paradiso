@@ -1,5 +1,6 @@
 from flask import Flask, jsonify, render_template
 from dotenv import load_dotenv
+from flask_cors import CORS
 
 from src.routes.locales_salas_routes import locales_salas_bp
 from src.routes.servicios_routes import servicios_bp
@@ -10,11 +11,13 @@ from src.routes.compras import compras_bp
 from src.routes.estadisticas_routes import estadisticas_bp
 from src.routes.auth_routes import auth_bp
 from src.routes.usuarios_routes import usuarios_bp
+from src.routes.peliculas_routes import peliculas_bp
 
 load_dotenv()
 
 def create_app():
 	app = Flask(__name__)
+	CORS(app)
 	app.json.sort_keys = False
 
 	app.register_blueprint(locales_salas_bp)
