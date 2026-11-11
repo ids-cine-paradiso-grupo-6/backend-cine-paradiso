@@ -62,6 +62,20 @@ def validar_genero(datos):
 
     return True, None
 
+def validar_importacion_omdb(datos):
+
+    if not datos or not isinstance(datos, dict):
+        return False, MSG_DATOS_INVALIDOS
+
+    busqueda = datos.get("busqueda")
+    if not isinstance(busqueda, str) or not busqueda.strip():
+        return False, "El campo 'busqueda' es obligatorio (id de IMDb tipo 'tt1375666' o título)."
+
+    if len(busqueda.strip()) > 200:
+        return False, "El campo 'busqueda' no puede superar los 200 caracteres."
+
+    return True, None
+
 def validar_asignacion_generos(datos):
 
     if not datos or not isinstance(datos, dict):
