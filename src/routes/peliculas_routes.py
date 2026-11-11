@@ -1,6 +1,6 @@
 from flask import Blueprint, request
-from mysql.connector import IntegrityError
-from src.utils import responder_json, responder_error, validar_admin
+from src.utils import responder_json, responder_error, validar_admin, validar_admin_token
+from src.services.omdb_service import importar_pelicula
 from src.constants import (
     MSG_RECURSO_NO_ENCONTRADO,
     MSG_ERROR_SERVIDOR,
@@ -11,6 +11,8 @@ from src.validators.peliculas_validators import (
     validar_actualizacion_pelicula,
     validar_id_pelicula,
     validar_genero,
+    validar_asignacion_generos,
+    validar_importacion_omdb
 )
 from src.services.peliculas_service import (
     obtener_peliculas,
@@ -71,6 +73,28 @@ def registrar_pelicula():
         return responder_error(mensaje=str(e), estado=400)
     except IntegrityError as e:
         return responder_error(mensaje="La película o alguna asociación ya existe.", estado=409, detalles=str(e))
+    except Exception as e:
+        return responder_error(mensaje=MSG_ERROR_SERVIDOR, estado=500, detalles=str(e))
+
+
+# body: {"busqueda": "tt1375666"} o {"busqueda": "The Matrix"}
+@peliculas_bp.route("/peliculas/importar", methods=["POST"])
+def importar_pelicula_omdb():
+    error_acceso = validar_admin_token()
+    if error_acceso:
+        return error_acceso
+
+    datos = request.get_json(silent=True)
+    es_valido, mensaje_error = validar_importacion_omdb(datos)
+    if not es_valido:
+        return responder_error(mensaje=mensaje_error, estado=400)
+
+    try:
+        pelicula, mensaje, estado = importar_pelicula(datos["busqueda"].strip())
+        if not pelicula:
+            return responder_error(mensaje=mensaje, estado=estado)
+
+        return responder_json(datos=pelicula, mensaje=mensaje, estado=estado)
     except Exception as e:
         return responder_error(mensaje=MSG_ERROR_SERVIDOR, estado=500, detalles=str(e))
 

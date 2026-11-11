@@ -132,7 +132,37 @@ def validar_genero(datos):
     nombre = datos.get("nombre")
     if not isinstance(nombre, str) or not nombre.strip():
         return False, "El nombre del género es obligatorio y no puede estar vacío."
-    if set(datos) != {"nombre"}:
-        return False, "Solo se permite el campo 'nombre'."
+
+    return True, None
+
+def validar_importacion_omdb(datos):
+
+    if not datos or not isinstance(datos, dict):
+        return False, MSG_DATOS_INVALIDOS
+
+    busqueda = datos.get("busqueda")
+    if not isinstance(busqueda, str) or not busqueda.strip():
+        return False, "El campo 'busqueda' es obligatorio (id de IMDb tipo 'tt1375666' o título)."
+
+    if len(busqueda.strip()) > 200:
+        return False, "El campo 'busqueda' no puede superar los 200 caracteres."
+
+    return True, None
+
+def validar_asignacion_generos(datos):
+
+    if not datos or not isinstance(datos, dict):
+        return False, MSG_DATOS_INVALIDOS
+
+    generos_ids = datos.get("generos_ids")
+    if not isinstance(generos_ids, list) or len(generos_ids) == 0:
+        return False, "Debe proporcionar una lista no vacía de identificadores de géneros ('generos_ids')."
+
+    for genero_id in generos_ids:
+        try:
+            if int(genero_id) <= 0:
+                return False, "Todos los IDs de géneros deben ser números enteros positivos."
+        except (ValueError, TypeError):
+            return False, "La lista 'generos_ids' contiene valores no numéricos."
 
     return True, None

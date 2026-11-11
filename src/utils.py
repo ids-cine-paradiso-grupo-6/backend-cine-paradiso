@@ -67,6 +67,21 @@ def validar_admin():
         
     return None
 
+def validar_admin_token():
+    # igual que validar_admin pero con el Bearer token que manda el front
+    from db.db import ejecutar_consulta
+
+    auth = request.headers.get("Authorization", "")
+    partes = auth.split(" ")
+    if len(partes) != 2 or partes[0] != "Bearer" or not partes[1]:
+        return responder_error(mensaje=MSG_ACCESO_DENEGADO, estado=401)
+
+    resultado = ejecutar_consulta("SELECT rol FROM usuarios WHERE token_sesion = %s", (partes[1],))
+    if not resultado or resultado[0]["rol"] != ROL_ADMIN:
+        return responder_error(mensaje=MSG_ACCESO_DENEGADO, estado=403)
+
+    return None
+
 def error(code, message, description, status):
     return {
         "errors": [{
