@@ -1,5 +1,5 @@
 from flask import Blueprint, request
-from src.utils import responder_json, responder_error, validar_admin, validar_admin_token
+from src.utils import responder_json, responder_error, validar_admin_token
 from src.services.omdb_service import importar_pelicula
 from src.constants import (
     MSG_RECURSO_NO_ENCONTRADO,
@@ -54,7 +54,7 @@ def obtener_pelicula_por_id(id_pelicula):
 
 @peliculas_bp.route("/peliculas", methods=["POST"])
 def registrar_pelicula():
-    error_acceso = validar_admin()
+    error_acceso = validar_admin_token()
     if error_acceso:
         return error_acceso
     
@@ -101,7 +101,7 @@ def importar_pelicula_omdb():
 
 @peliculas_bp.route("/peliculas/<int:id_pelicula>", methods=["PATCH"])
 def actualizar_pelicula(id_pelicula):    
-    error_acceso = validar_admin()
+    error_acceso = validar_admin_token()
     if error_acceso:
         return error_acceso
     
@@ -133,7 +133,7 @@ def actualizar_pelicula(id_pelicula):
 
 @peliculas_bp.route("/peliculas/<int:id_pelicula>", methods=["DELETE"])
 def eliminar_pelicula(id_pelicula):
-    error_acceso = validar_admin()
+    error_acceso = validar_admin_token()
     if error_acceso:
         return error_acceso
     
@@ -170,7 +170,7 @@ def listar_generos():
 @peliculas_bp.route("/generos", methods=["POST"])
 def registrar_genero():
     
-    error_acceso = validar_admin()
+    error_acceso = validar_admin_token()
     if error_acceso:
         return error_acceso
     
