@@ -3,7 +3,8 @@ from src.utils import responder_json, responder_error, validar_admin, validar_ad
 from src.services.omdb_service import importar_pelicula
 from src.constants import (
     MSG_RECURSO_NO_ENCONTRADO,
-    MSG_ERROR_SERVIDOR
+    MSG_ERROR_SERVIDOR,
+    MSG_PELICULA_NO_ENCONTRADA,
 )
 from src.validators.peliculas_validators import (
     validar_creacion_pelicula,
@@ -53,26 +54,25 @@ def obtener_pelicula_por_id(id_pelicula):
 
 @peliculas_bp.route("/peliculas", methods=["POST"])
 def registrar_pelicula():
-    error_acceso = validar_admin
+    error_acceso = validar_admin()
     if error_acceso:
         return error_acceso
     
-    datos = request.get_json()
+    datos = request.get_json(silent=True)
     es_valido, mensaje_error = validar_creacion_pelicula(datos)
     if not es_valido:
         return responder_error(mensaje=mensaje_error, estado=400)
 
-    if "generos_ids" in datos and datos["generos_ids"]:
-        valido_generos, error_generos = validar_asignacion_generos(datos)
-        if not valido_generos:
-            return responder_error(mensaje=error_generos, estado=400)
-
     try:
         resultado, mensaje = crear_pelicula(datos)
         if not resultado:
-            return responder_error(mensaje=mensaje, estado=400)
+            return responder_error(mensaje=mensaje, estado=500)
 
         return responder_json(datos=resultado, mensaje=mensaje, estado=201)
+    except ValueError as e:
+        return responder_error(mensaje=str(e), estado=400)
+    except IntegrityError as e:
+        return responder_error(mensaje="La película o alguna asociación ya existe.", estado=409, detalles=str(e))
     except Exception as e:
         return responder_error(mensaje=MSG_ERROR_SERVIDOR, estado=500, detalles=str(e))
 
@@ -101,7 +101,7 @@ def importar_pelicula_omdb():
 
 @peliculas_bp.route("/peliculas/<int:id_pelicula>", methods=["PATCH"])
 def actualizar_pelicula(id_pelicula):    
-    error_acceso = validar_admin
+    error_acceso = validar_admin()
     if error_acceso:
         return error_acceso
     
@@ -109,29 +109,31 @@ def actualizar_pelicula(id_pelicula):
     if not es_valido:
         return responder_error(mensaje=mensaje_error, estado=400)
 
-    datos = request.get_json()
+    datos = request.get_json(silent=True)
     es_valido_act, error_act = validar_actualizacion_pelicula(datos)
     if not es_valido_act:
         return responder_error(mensaje=error_act, estado=400)
 
-    if "generos_ids" in datos and datos["generos_ids"]:
-        valido_generos, error_generos = validar_asignacion_generos(datos)
-        if not valido_generos:
-            return responder_error(mensaje=error_generos, estado=400)
-
     try:
         resultado, mensaje = modificar_pelicula(id_pelicula, datos)
         if not resultado:
-            return responder_error(mensaje=mensaje, estado=404 if mensaje == MSG_RECURSO_NO_ENCONTRADO else 400)
+            return responder_error(
+                mensaje=mensaje,
+                estado=404 if mensaje == MSG_PELICULA_NO_ENCONTRADA else 500,
+            )
 
         return responder_json(datos=resultado, mensaje=mensaje, estado=200)
+    except ValueError as e:
+        return responder_error(mensaje=str(e), estado=400)
+    except IntegrityError as e:
+        return responder_error(mensaje="La película o alguna asociación ya existe.", estado=409, detalles=str(e))
     except Exception as e:
         return responder_error(mensaje=MSG_ERROR_SERVIDOR, estado=500, detalles=str(e))
 
 
 @peliculas_bp.route("/peliculas/<int:id_pelicula>", methods=["DELETE"])
 def eliminar_pelicula(id_pelicula):
-    error_acceso = validar_admin
+    error_acceso = validar_admin()
     if error_acceso:
         return error_acceso
     
@@ -142,9 +144,14 @@ def eliminar_pelicula(id_pelicula):
     try:
         exito, mensaje = bajar_pelicula(id_pelicula)
         if not exito:
-            return responder_error(mensaje=mensaje, estado=404 if mensaje == MSG_RECURSO_NO_ENCONTRADO else 400)
+            return responder_error(
+                mensaje=mensaje,
+                estado=404 if mensaje == MSG_PELICULA_NO_ENCONTRADA else 500,
+            )
 
         return responder_json(mensaje=mensaje, estado=200)
+    except IntegrityError as e:
+        return responder_error(mensaje=MSG_ERROR_SERVIDOR, estado=500, detalles=str(e))
     except Exception as e:
         return responder_error(mensaje=MSG_ERROR_SERVIDOR, estado=500, detalles=str(e))
 
@@ -163,11 +170,11 @@ def listar_generos():
 @peliculas_bp.route("/generos", methods=["POST"])
 def registrar_genero():
     
-    error_acceso = validar_admin
+    error_acceso = validar_admin()
     if error_acceso:
         return error_acceso
     
-    datos = request.get_json()
+    datos = request.get_json(silent=True)
     es_valido, mensaje_error = validar_genero(datos)
     if not es_valido:
         return responder_error(mensaje=mensaje_error, estado=400)
@@ -175,8 +182,14 @@ def registrar_genero():
     try:
         resultado, mensaje = crear_genero(datos)
         if not resultado:
-            return responder_error(mensaje=mensaje, estado=400)
+            return responder_error(mensaje=mensaje, estado=500)
 
         return responder_json(datos=resultado, mensaje=mensaje, estado=201)
+    except IntegrityError as e:
+        return responder_error(
+            mensaje="El género ya existe.",
+            estado=409,
+            detalles=str(e),
+        )
     except Exception as e:
         return responder_error(mensaje=MSG_ERROR_SERVIDOR, estado=500, detalles=str(e))
