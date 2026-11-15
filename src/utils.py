@@ -60,11 +60,19 @@ def formatear_pelicula_dict(registro_pelicula):
         "activa": bool(registro_pelicula.get("activa", True))
     }
 
-def validar_admin():
-    rol_usuario = request.headers.get("X-Usuario-Rol")
-    if not rol_usuario or rol_usuario != ROL_ADMIN:
+def validar_admin_token():
+    # busco el rol con el Bearer token que manda el front, asi no alcanza con mandar un header inventado
+    from db.db import ejecutar_consulta
+
+    auth = request.headers.get("Authorization", "")
+    partes = auth.split(" ")
+    if len(partes) != 2 or partes[0] != "Bearer" or not partes[1]:
+        return responder_error(mensaje=MSG_ACCESO_DENEGADO, estado=401)
+
+    resultado = ejecutar_consulta("SELECT rol FROM usuarios WHERE token_sesion = %s", (partes[1],))
+    if not resultado or resultado[0]["rol"] != ROL_ADMIN:
         return responder_error(mensaje=MSG_ACCESO_DENEGADO, estado=403)
-        
+
     return None
 
 def error(code, message, description, status):
