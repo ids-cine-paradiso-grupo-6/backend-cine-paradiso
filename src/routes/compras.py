@@ -7,6 +7,7 @@ from src.services.compras_service import (
     listar_compras,
     obtener_compra,
     validar_codigo_qr,
+    obtener_usuario_por_token,
 )
 from src.utils import error, limpiar_registro, limpiar_registros, parsear_id, parsear_paginacion
 from src.validators.compras import validar_compra, validar_estado_compra, validar_qr
@@ -14,11 +15,28 @@ from src.validators.compras import validar_compra, validar_estado_compra, valida
 compras_bp = Blueprint("compras", __name__)
 
 
+def _usuario_actual():
+    """Devuelve el id del usuario autenticado según el Bearer token, o None."""
+    auth = request.headers.get("Authorization", "")
+    if not auth.startswith("Bearer "):
+        return None
+    token = auth[len("Bearer "):].strip()
+    if not token:
+        return None
+    usuario = obtener_usuario_por_token(token)
+    if usuario is None:
+        return None
+    return usuario["id"]
+
+
 @compras_bp.route("/compras", methods=["POST"])
 def post_compra():
+    id_usuario = _usuario_actual()
+    if id_usuario is None:
+        return error("SIN_AUTENTICACION", "No autenticado", "Token inválido o ausente", 401)
+
     try:
         data = validar_compra(request.get_json(silent=True))
-        id_usuario = 1  # Temporal: acá iría el usuario del JWT
         compra = crear_compra(
             id_usuario,
             data["id_funcion"],
@@ -36,8 +54,11 @@ def post_compra():
 
 @compras_bp.route("/compras", methods=["GET"])
 def get_compras():
+    id_usuario = _usuario_actual()
+    if id_usuario is None:
+        return error("SIN_AUTENTICACION", "No autenticado", "Token inválido o ausente", 401)
+
     try:
-        id_usuario = 1  # Temporal: acá iría el usuario del JWT
         limit, offset = parsear_paginacion(request.args)
         filas, total = listar_compras(id_usuario, limit, offset)
         if not filas:
@@ -56,9 +77,12 @@ def get_compras():
 
 @compras_bp.route("/compras/<int:id_compra>", methods=["GET"])
 def get_compra(id_compra):
+    id_usuario = _usuario_actual()
+    if id_usuario is None:
+        return error("SIN_AUTENTICACION", "No autenticado", "Token inválido o ausente", 401)
+
     try:
         id_compra = parsear_id(id_compra)
-        id_usuario = 1  # Temporal: acá iría el usuario del JWT
         compra = obtener_compra(id_compra)
         if compra is None:
             return error("COMPRA_NO_ENCONTRADA", "Compra inexistente", "No existe una compra con ese id", 404)
@@ -73,10 +97,13 @@ def get_compra(id_compra):
 
 @compras_bp.route("/compras/<int:id_compra>/estado", methods=["PUT"])
 def put_estado_compra(id_compra):
+    id_usuario = _usuario_actual()
+    if id_usuario is None:
+        return error("SIN_AUTENTICACION", "No autenticado", "Token inválido o ausente", 401)
+
     try:
         id_compra = parsear_id(id_compra)
         validar_estado_compra(request.get_json(silent=True))
-        id_usuario = 1  # Temporal: acá iría el usuario del JWT
         compra = cancelar_compra(id_compra, id_usuario)
         return jsonify(limpiar_registro(compra)), 200
     except ValueError as exc:

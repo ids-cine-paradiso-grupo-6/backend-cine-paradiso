@@ -28,6 +28,33 @@ MSG_PELICULA_MODIFICADA = "Película modificada con éxito"
 MSG_PELICULA_ELIMINADA = "Película dada de baja con éxito"
 MSG_PELICULA_NO_ENCONTRADA = "La película solicitada no fue encontrada"
 
+# Campos modificables de una película
+CAMPOS_PELICULA_ACTUALIZABLES = (
+    "imdb_id",
+    "titulo",
+    "sinopsis",
+    "duracion_min",
+    "clasificacion",
+    "poster_url",
+    "fecha_estreno",
+    "activa",
+)
+
+# Campos aceptados al crear y actualizar películas
+CAMPOS_PELICULA = {
+    "imdb_id",
+    "titulo",
+    "sinopsis",
+    "duracion_min",
+    "clasificacion",
+    "poster_url",
+    "fecha_estreno",
+    "activa",
+    "generos_ids",
+}
+CAMPOS_CREACION = CAMPOS_PELICULA - {"activa"}
+CAMPOS_TEXTO_OPCIONALES = ("sinopsis", "clasificacion", "poster_url")
+
 # Configuraciones de Paginación
 LIMITE_PAGINACION_DEFECTO = 10
 

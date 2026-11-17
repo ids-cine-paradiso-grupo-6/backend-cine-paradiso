@@ -247,3 +247,15 @@ def validar_codigo_qr(codigo_qr):
         "id_compra": entrada["reserva_id"],
         "estado": "usada",
     }
+
+
+def obtener_usuario_por_token(token):
+    """Devuelve el usuario dueño del token_sesion, o None si no existe."""
+    if not token:
+        return None
+    return _uno(
+        """SELECT id, email, rol
+           FROM usuarios
+           WHERE token_sesion = %s""",
+        (token,),
+    )
