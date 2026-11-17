@@ -173,6 +173,29 @@ def listar_compras(id_usuario, limit, offset):
     return filas or [], total["total"]
 
 
+def listar_entradas_activas(id_usuario):
+    return _todos(
+        """SELECT r.id AS id_compra, e.id AS id_entrada, e.qr_codigo,
+                  b.fila, b.numero, f.fecha_hora,
+                  p.titulo AS pelicula, p.poster_url,
+                  s.nombre AS sala, l.nombre AS sucursal
+           FROM reservas r
+           INNER JOIN entradas e ON e.reserva_id = r.id
+           INNER JOIN butacas b ON b.id = e.butaca_id
+           INNER JOIN funciones f ON f.id = e.funcion_id
+           INNER JOIN peliculas p ON p.id = f.pelicula_id
+           INNER JOIN salas s ON s.id = f.sala_id
+           INNER JOIN locales l ON l.id = s.local_id
+           WHERE r.usuario_id = %s
+             AND r.estado = 'confirmada'
+             AND e.estado = 'pagada'
+             AND e.fecha_uso IS NULL
+             AND f.fecha_hora > NOW()
+           ORDER BY f.fecha_hora, r.id, e.id""",
+        (id_usuario,),
+    )
+
+
 def cancelar_compra(id_compra, id_usuario):
     compra = _uno(
         "SELECT id, usuario_id AS id_usuario, estado FROM reservas WHERE id = %s",
