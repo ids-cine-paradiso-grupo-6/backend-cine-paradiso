@@ -1,7 +1,6 @@
 import mysql.connector
 import bcrypt
-from src.constants import DB_CONFIG
-
+from db.db import obtener_conexion
 
 def _es_administrador(cursor, auth_header):
     token = auth_header.split(" ", 1)[1]
@@ -15,7 +14,7 @@ def obtener_usuario_por_token_sesion(auth_header):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
+        conexion = obtener_conexion()
         cursor = conexion.cursor(dictionary=True, buffered=True)
         cursor.execute("SELECT id, nombre_completo, email, rol FROM usuarios WHERE token_sesion = %s", (token,))
         usuario = cursor.fetchone()
@@ -43,7 +42,7 @@ def modificar_perfil_service(auth_header, datos):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
+        conexion = obtener_conexion()
         cursor = conexion.cursor(dictionary=True)
         cursor.execute("SELECT id, nombre_completo FROM usuarios WHERE token_sesion = %s", (token,))
         usuario = cursor.fetchone()
@@ -84,7 +83,7 @@ def listar_usuarios_service(auth_header):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
+        conexion = obtener_conexion()
         cursor = conexion.cursor(dictionary=True)
         cursor.execute("SELECT rol FROM usuarios WHERE token_sesion = %s", (token,))
         resultado = cursor.fetchone()
@@ -109,7 +108,7 @@ def crear_usuario_admin_service(auth_header, datos):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
+        conexion = obtener_conexion()
         cursor = conexion.cursor(dictionary=True)
         if not _es_administrador(cursor, auth_header):
             return {"error": "Acceso denegado: Se requiere rol de administrador."}, 403
@@ -146,7 +145,7 @@ def obtener_usuario_id_service(auth_header, id):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
+        conexion = obtener_conexion()
         cursor = conexion.cursor(dictionary=True)
         cursor.execute("SELECT rol FROM usuarios WHERE token_sesion = %s", (token,))
         resultado = cursor.fetchone()
@@ -172,7 +171,7 @@ def modificar_usuario_admin_service(id, auth_header, datos):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
+        conexion = obtener_conexion()
         cursor = conexion.cursor(dictionary=True)
 
         if not _es_administrador(cursor, auth_header):
@@ -224,7 +223,7 @@ def eliminar_usuario_id_service(id, auth_header):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
+        conexion = obtener_conexion()
         cursor = conexion.cursor(dictionary=True)
     
         cursor.execute("SELECT rol FROM usuarios WHERE token_sesion = %s", (token,))

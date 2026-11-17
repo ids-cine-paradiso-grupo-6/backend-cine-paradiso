@@ -1,4 +1,4 @@
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, redirect, url_for, render_template, session
 from src.validators.auth_validator import validar_registro, validar_login, validar_recuperar_clave, validar_restablecer_clave, validar_token_sesion
 from src.services.auth_service import crear_cliente_service, confirmar_cuenta_service, login_usuario_service, recuperar_clave_service, restablecer_clave_service, cerrar_sesion_usuario
 

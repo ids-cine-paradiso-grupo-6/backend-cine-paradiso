@@ -1,7 +1,7 @@
 import mysql.connector
-from src.constants import DB_CONFIG
 import bcrypt
 import secrets
+from db.db import obtener_conexion
 
 def crear_cliente_service(data):
     email = data.get("email")
@@ -11,10 +11,7 @@ def crear_cliente_service(data):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
-        if not conexion:
-            return {"error": "No se pudo establecer conexión con la base de datos."}, 500
-        
+        conexion = obtener_conexion() 
         cursor = conexion.cursor(dictionary=True)
 
         cursor.execute("SELECT id FROM usuarios WHERE email = %s", (email,))
@@ -56,10 +53,7 @@ def confirmar_cuenta_service(token):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
-        if not conexion:
-            return {"error": "No se pudo establecer conexión con la base de datos."}, 500
-
+        conexion = obtener_conexion()
         cursor = conexion.cursor(dictionary=True)
        
         cursor.execute("SELECT id, cuenta_confirmada FROM usuarios WHERE token_verificacion = %s", (token,))
@@ -101,10 +95,7 @@ def login_usuario_service(data):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
-        if not conexion:
-            return {"error": "No se pudo establecer conexión con la base de datos."}, 500
-
+        conexion = obtener_conexion()
         cursor = conexion.cursor(dictionary=True)
 
         cursor.execute("SELECT id, nombre_completo, email, clave, cuenta_confirmada FROM usuarios WHERE email = %s", (email,))
@@ -152,10 +143,7 @@ def recuperar_clave_service(data):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
-        if not conexion:
-            return {"error": "Error de conexión con la base de datos."}, 500
-
+        conexion = obtener_conexion()
         cursor = conexion.cursor(dictionary=True)
 
         cursor.execute("SELECT id FROM usuarios WHERE email = %s", (email,))
@@ -196,10 +184,7 @@ def restablecer_clave_service(data):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
-        if not conexion:
-            return {"error": "Error de conexión con la base de datos."}, 500
-
+        conexion = obtener_conexion()
         cursor = conexion.cursor(dictionary=True)
 
         cursor.execute("SELECT id FROM usuarios WHERE token_verificacion = %s", (token,))
@@ -236,7 +221,7 @@ def cerrar_sesion_usuario(auth_header):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
+        conexion = obtener_conexion()
         cursor = conexion.cursor()
     
         cursor.execute("UPDATE usuarios SET token_sesion = NULL WHERE token_sesion = %s", (token,))
