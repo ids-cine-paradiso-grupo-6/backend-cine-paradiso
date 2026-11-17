@@ -1,11 +1,20 @@
 import mysql.connector
-from src.constants import DB_CONFIG
+import bcrypt
+from db.db import obtener_conexion
+
+def _es_administrador(cursor, auth_header):
+    token = auth_header.split(" ", 1)[1]
+    cursor.execute("SELECT rol FROM usuarios WHERE token_sesion = %s", (token,))
+    usuario = cursor.fetchone()
+    return bool(usuario and usuario["rol"] == "admin")
+
+
 def obtener_usuario_por_token_sesion(auth_header):
     token = auth_header.split(' ')[1]
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
+        conexion = obtener_conexion()
         cursor = conexion.cursor(dictionary=True, buffered=True)
         cursor.execute("SELECT id, nombre_completo, email, rol FROM usuarios WHERE token_sesion = %s", (token,))
         usuario = cursor.fetchone()
@@ -33,7 +42,7 @@ def cambiar_nombre(auth_header, nombre_actualizado):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
+        conexion = obtener_conexion()
         cursor = conexion.cursor(dictionary=True)
         cursor.execute("SELECT id, nombre_completo FROM usuarios WHERE token_sesion = %s", (token,))
         usuario = cursor.fetchone()
@@ -61,7 +70,7 @@ def listar_usuarios_service(auth_header):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
+        conexion = obtener_conexion()
         cursor = conexion.cursor(dictionary=True)
         cursor.execute("SELECT rol FROM usuarios WHERE token_sesion = %s", (token,))
         resultado = cursor.fetchone()
@@ -80,12 +89,50 @@ def listar_usuarios_service(auth_header):
             cursor.close()
         if conexion:
             conexion.close()
+
+
+def crear_usuario_admin_service(auth_header, datos):
+    conexion = None
+    cursor = None
+    try:
+        conexion = obtener_conexion()
+        cursor = conexion.cursor(dictionary=True)
+        if not _es_administrador(cursor, auth_header):
+            return {"error": "Acceso denegado: Se requiere rol de administrador."}, 403
+
+        cursor.execute("SELECT id FROM usuarios WHERE email = %s", (datos["email"],))
+        if cursor.fetchone():
+            return {"error": "El correo ya está registrado."}, 409
+
+        hashed_clave = bcrypt.hashpw(datos["clave"].encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+        cursor.execute(
+            "INSERT INTO usuarios (nombre_completo, email, clave, rol, cuenta_confirmada) "
+            "VALUES (%s, %s, %s, %s, TRUE)",
+            (datos["nombre_completo"], datos["email"], hashed_clave, datos["rol"]),
+        )
+        conexion.commit()
+
+        return {
+            "mensaje": "Usuario creado correctamente.",
+            "id": cursor.lastrowid,
+        }, 201
+    except mysql.connector.Error as err:
+        if conexion:
+            conexion.rollback()
+        return {"error": f"Error en la base de datos: {err}"}, 500
+    finally:
+        if cursor:
+            cursor.close()
+        if conexion:
+            conexion.close()
+
+
 def obtener_usuario_id_service(auth_header, id):
     token = auth_header.split(" ")[1]
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
+        conexion = obtener_conexion()
         cursor = conexion.cursor(dictionary=True)
         cursor.execute("SELECT rol FROM usuarios WHERE token_sesion = %s", (token,))
         resultado = cursor.fetchone()
@@ -112,7 +159,7 @@ def modificar_rol_usuarios_service(id, auth_header, rol_ingresado):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
+        conexion = obtener_conexion()
         cursor = conexion.cursor(dictionary=True)
 
         cursor.execute("SELECT rol FROM usuarios WHERE token_sesion = %s", (token,))
@@ -145,7 +192,7 @@ def eliminar_usuario_id_service(id, auth_header):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
+        conexion = obtener_conexion()
         cursor = conexion.cursor(dictionary=True)
     
         cursor.execute("SELECT rol FROM usuarios WHERE token_sesion = %s", (token,))

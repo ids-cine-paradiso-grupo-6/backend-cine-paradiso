@@ -32,10 +32,3 @@ MSG_PELICULA_NO_ENCONTRADA = "La película solicitada no fue encontrada"
 LIMITE_PAGINACION_DEFECTO = 10
 
 HORAS_MINIMAS_CANCELACION = 2
-
-DB_CONFIG = {
-    "host": "localhost",
-    "user": "root",
-    "password": "root",
-    "database": "cine_paradiso"
-}
