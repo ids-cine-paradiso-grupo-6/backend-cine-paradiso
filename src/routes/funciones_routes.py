@@ -10,8 +10,25 @@ from src.services.funciones_service import (
     modificar_funcion,
     eliminar_funcion
 )
+from src.services.compras_service import obtener_usuario_por_token
 
 funciones_bp = Blueprint('funciones', __name__)
+
+
+def _usuario_desde_token():
+    """Devuelve el id del usuario según el Bearer token, o None si no hay
+    token o es inválido."""
+    auth = request.headers.get("Authorization", "")
+    if not auth.startswith("Bearer "):
+        return None
+    token = auth[len("Bearer "):].strip()
+    if not token:
+        return None
+    usuario = obtener_usuario_por_token(token)
+    if usuario is None:
+        return None
+    return usuario["id"]
+
 
 @funciones_bp.route('/funciones', methods=['GET'])
 def get_funciones():
@@ -39,7 +56,11 @@ def post_bloqueos(id):
     if errores:
         return jsonify({"errores": errores}), 400
         
-    usuario_id = data.get('usuario_id', 1)
+    # El usuario sale del token (el mismo que después usa POST /compras).
+    # Si no hay token, se mantiene el comportamiento anterior.
+    usuario_id = _usuario_desde_token()
+    if usuario_id is None:
+        usuario_id = data.get('usuario_id', 1)
     
     resultado, error = bloquear_butacas(id, usuario_id, data['butacas_ids'])
     if error:
@@ -49,8 +70,10 @@ def post_bloqueos(id):
 
 @funciones_bp.route('/funciones/<int:id>/bloqueos', methods=['DELETE'])
 def eliminar_bloqueos(id):
-    # usuario_id desde la sesión / token
-    usuario_id = request.args.get('usuario_id', 1, type=int) # O de la sesión
+    # usuario_id desde el token; si no hay, desde query string (comportamiento anterior)
+    usuario_id = _usuario_desde_token()
+    if usuario_id is None:
+        usuario_id = request.args.get('usuario_id', 1, type=int)
     
     exito, error = liberar_bloqueo(usuario_id, id)
     if not exito:

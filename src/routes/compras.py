@@ -1,5 +1,5 @@
 from flask import Blueprint, jsonify, request
-from mysql.connector import Error
+from mysql.connector import Error, IntegrityError
 
 from src.services.compras_service import (
     cancelar_compra,
@@ -48,6 +48,16 @@ def post_compra():
         return error("ERROR_VALIDACION", "Datos inválidos", str(exc), 400)
     except LookupError as exc:
         return error("RECURSO_NO_ENCONTRADO", "Recurso inexistente", str(exc), 404)
+    except IntegrityError as exc:
+        # 1062 = Duplicate entry. Traducir a 409 con mensaje claro para el usuario.
+        if exc.errno == 1062:
+            return error(
+                "BUTACA_OCUPADA",
+                "Butaca ya ocupada",
+                "Una de las butacas seleccionadas ya fue comprada por otro usuario. Volvé a elegir tus butacas.",
+                409,
+            )
+        return error("ERROR_BASE_DATOS", "Error de integridad", str(exc), 500)
     except Error as exc:
         return error("ERROR_BASE_DATOS", "No se pudo crear la compra", str(exc), 500)
 

@@ -1,6 +1,9 @@
-from flask import request, Blueprint
 from db.db import obtener_conexion
-from mysql.connector import IntegrityError
+
+# Minutos que dura un bloqueo temporal de butacas (reserva 'pendiente').
+# Usa la columna reservas.expira_en que ya existe en el esquema.
+MINUTOS_BLOQUEO = 10
+
 
 def obtener_funciones():
     conn = obtener_conexion()
@@ -43,7 +46,6 @@ def obtener_butacas_funcion(funcion_id):
     conn = obtener_conexion()
     cursor = conn.cursor(dictionary=True)
     
-    # 1. Obtenemos la sala asociada a la función
     cursor.execute("SELECT sala_id FROM funciones WHERE id = %s", (funcion_id,))
     res = cursor.fetchone()
     if not res:
@@ -53,16 +55,21 @@ def obtener_butacas_funcion(funcion_id):
         
     sala_id = res['sala_id']
     
-    # 2. Se lista todas las butacas de la sala y verificamos si ya están ocupadas en esta función
-    # (Una butaca está ocupada si figura en la tabla 'entradas' para esa función, o en una reserva activa/confirmada)
+    # Una butaca cuenta como ocupada si tiene entrada, salvo que esa entrada
+    # pertenezca a un bloqueo (reserva 'pendiente') que ya venció.
     query = """
         SELECT b.id, b.fila, b.numero,
                CASE 
-                   WHEN e.id IS NOT NULL THEN 'ocupada'
+                   WHEN e.id IS NOT NULL
+                        AND NOT (r.estado = 'pendiente'
+                                 AND r.expira_en IS NOT NULL
+                                 AND r.expira_en < NOW())
+                   THEN 'ocupada'
                    ELSE 'libre'
                END AS estado
         FROM butacas b
         LEFT JOIN entradas e ON b.id = e.butaca_id AND e.funcion_id = %s
+        LEFT JOIN reservas r ON r.id = e.reserva_id
         WHERE b.sala_id = %s
         ORDER BY b.fila, b.numero
     """
@@ -72,11 +79,65 @@ def obtener_butacas_funcion(funcion_id):
     conn.close()
     return butacas, None
 
+def liberar_bloqueos_expirados(cursor, funcion_id=None):
+    """Borra los bloqueos (reservas 'pendiente') vencidos, con sus entradas y
+    servicios, usando el cursor/transacción recibido (no hace commit).
+    Si funcion_id es None, limpia los de todas las funciones."""
+    filtro_r = ""
+    filtro_plano = ""
+    params = ()
+    if funcion_id is not None:
+        filtro_r = " AND r.funcion_id = %s"
+        filtro_plano = " AND funcion_id = %s"
+        params = (funcion_id,)
+
+    cursor.execute(f"""
+        DELETE e FROM entradas e
+        JOIN reservas r ON r.id = e.reserva_id
+        WHERE r.estado = 'pendiente'
+          AND r.expira_en IS NOT NULL
+          AND r.expira_en < NOW(){filtro_r}
+    """, params)
+    cursor.execute(f"""
+        DELETE rs FROM reserva_servicios rs
+        JOIN reservas r ON r.id = rs.reserva_id
+        WHERE r.estado = 'pendiente'
+          AND r.expira_en IS NOT NULL
+          AND r.expira_en < NOW(){filtro_r}
+    """, params)
+    cursor.execute(f"""
+        DELETE FROM reservas
+        WHERE estado = 'pendiente'
+          AND expira_en IS NOT NULL
+          AND expira_en < NOW(){filtro_plano}
+    """, params)
+
+
+def _liberar_pendiente_usuario(cursor, usuario_id, funcion_id):
+    """Borra las reservas 'pendiente' del usuario para esa función (con sus
+    entradas y servicios) dentro de la transacción actual (no hace commit)."""
+    cursor.execute("""
+        SELECT id FROM reservas
+        WHERE usuario_id = %s AND funcion_id = %s AND estado = 'pendiente'
+    """, (usuario_id, funcion_id))
+    for fila in cursor.fetchall():
+        reserva_id = fila['id']
+        cursor.execute("DELETE FROM entradas WHERE reserva_id = %s", (reserva_id,))
+        cursor.execute("DELETE FROM reserva_servicios WHERE reserva_id = %s", (reserva_id,))
+        cursor.execute("DELETE FROM reservas WHERE id = %s", (reserva_id,))
+
+
 def bloquear_butacas(funcion_id, usuario_id, butacas_ids):
     conn = obtener_conexion()
     cursor = conn.cursor(dictionary=True)
     try:
-        # Verificar si alguna butaca ya está ocupada
+        # 1) Limpiar bloqueos vencidos de esta función
+        liberar_bloqueos_expirados(cursor, funcion_id)
+
+        # 2) Si el mismo usuario ya tenía un bloqueo para esta función
+        #    (ej: volvió atrás y eligió otras butacas), se libera primero.
+        _liberar_pendiente_usuario(cursor, usuario_id, funcion_id)
+
         format_strings = ','.join(['%s'] * len(butacas_ids))
         cursor.execute(f"""
             SELECT butaca_id FROM entradas 
@@ -85,32 +146,31 @@ def bloquear_butacas(funcion_id, usuario_id, butacas_ids):
         
         ocupadas = cursor.fetchall()
         if ocupadas:
+            conn.rollback()
             return None, "Una o más de las butacas seleccionadas ya están ocupadas."
             
-        # Se obtiene el precio de la función para calcular el total temporal
         cursor.execute("SELECT precio FROM funciones WHERE id = %s", (funcion_id,))
         fun = cursor.fetchone()
         if not fun:
+            conn.rollback()
             return None, "Función no encontrada"
             
         total = fun['precio'] * len(butacas_ids)
         
-        # Se crea la reserva temporal (pendiente)
         cursor.execute("""
-            INSERT INTO reservas (usuario_id, funcion_id, total, estado)
-            VALUES (%s, %s, %s, 'pendiente')
-        """, (usuario_id, funcion_id, total))
+            INSERT INTO reservas (usuario_id, funcion_id, total, estado, expira_en)
+            VALUES (%s, %s, %s, 'pendiente', DATE_ADD(NOW(), INTERVAL %s MINUTE))
+        """, (usuario_id, funcion_id, total, MINUTOS_BLOQUEO))
         reserva_id = cursor.lastrowid
         
-        # Se crea las entradas asociadas a la reserva (bloqueando las butacas)
         for b_id in butacas_ids:
             cursor.execute("""
-                INSERT INTO entradas (reserva_id, funcion_id, butaca_id)
-                VALUES (%s, %s, %s)
+                INSERT INTO entradas (reserva_id, funcion_id, butaca_id, estado)
+                VALUES (%s, %s, %s, 'reservada')
             """, (reserva_id, funcion_id, b_id))
             
         conn.commit()
-        return {"reserva_id": reserva_id, "mensaje": "Butacas bloqueadas temporalmente por 5 minutos"}, None
+        return {"reserva_id": reserva_id, "mensaje": "Butacas bloqueadas temporalmente"}, None
     except Exception as e:
         conn.rollback()
         return None, str(e)
@@ -119,14 +179,28 @@ def bloquear_butacas(funcion_id, usuario_id, butacas_ids):
         conn.close()
 
 def liberar_bloqueo(usuario_id, funcion_id):
-    # Cancela/elimina la reserva pendiente del usuario para esa función
+    """Cancela/elimina la reserva pendiente del usuario para esa función.
+    Borra explícitamente las entradas y servicios asociados para evitar 
+    que queden registros huérfanos bloqueando las butacas por el UNIQUE.
+    """
     conn = obtener_conexion()
-    cursor = conn.cursor()
+    cursor = conn.cursor(dictionary=True)
     try:
         cursor.execute("""
-            DELETE FROM reservas 
+            SELECT id FROM reservas 
             WHERE usuario_id = %s AND funcion_id = %s AND estado = 'pendiente'
         """, (usuario_id, funcion_id))
+        res = cursor.fetchone()
+        
+        if res:
+            reserva_id = res['id']
+            # Borramos las entradas asociadas para liberar el UNIQUE de butacas
+            cursor.execute("DELETE FROM entradas WHERE reserva_id = %s", (reserva_id,))
+            # Borramos servicios asociados por si acaso
+            cursor.execute("DELETE FROM reserva_servicios WHERE reserva_id = %s", (reserva_id,))
+            # Finalmente borramos la reserva
+            cursor.execute("DELETE FROM reservas WHERE id = %s", (reserva_id,))
+        
         conn.commit()
         return True, None
     except Exception as e:

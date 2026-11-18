@@ -63,6 +63,6 @@ HORAS_MINIMAS_CANCELACION = 2
 DB_CONFIG = {
     "host": "localhost",
     "user": "root",
-    "password": "root",
+    "password": "mkl389mkl389",
     "database": "cine_paradiso"
 }
