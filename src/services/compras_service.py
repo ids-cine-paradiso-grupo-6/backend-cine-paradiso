@@ -196,6 +196,28 @@ def listar_entradas_activas(id_usuario):
     )
 
 
+def listar_peliculas_vistas(id_usuario):
+    return _todos(
+        """SELECT p.id AS id_pelicula, p.titulo, p.poster_url,
+                  GROUP_CONCAT(DISTINCT g.nombre ORDER BY g.nombre SEPARATOR ', ') AS generos,
+                  MAX(e.fecha_uso) AS fecha_vista
+           FROM reservas r
+           INNER JOIN entradas e ON e.reserva_id = r.id
+           INNER JOIN funciones f ON f.id = e.funcion_id
+           INNER JOIN peliculas p ON p.id = f.pelicula_id
+           LEFT JOIN pelicula_genero pg ON pg.pelicula_id = p.id
+           LEFT JOIN generos g ON g.id = pg.genero_id
+           WHERE r.usuario_id = %s
+             AND r.estado = 'confirmada'
+             AND e.estado = 'usada'
+             AND e.fecha_uso IS NOT NULL
+             AND f.fecha_hora < NOW()
+           GROUP BY p.id, p.titulo, p.poster_url
+           ORDER BY fecha_vista DESC""",
+        (id_usuario,),
+    )
+
+
 def cancelar_compra(id_compra, id_usuario):
     compra = _uno(
         "SELECT id, usuario_id AS id_usuario, estado FROM reservas WHERE id = %s",

@@ -72,6 +72,7 @@
 | POST | `/compras` | Crea la compra, genera el QR y envía la factura por mail |
 | GET | `/compras` | Historial de compras del cliente |
 | GET | `/compras/activas` | Entradas pagadas del usuario para funciones futuras (requiere autenticación) |
+| GET | `/compras/vistas` | Películas de funciones pasadas a las que asistió el usuario (requiere autenticación) |
 | GET | `/compras/{id}` | Detalle de una compra |
 | PATCH | `/compras/{id}/estado` | Cancela la compra (hasta cierto tiempo antes de la función) |
 | POST | `/compras/validar` | Valida el QR en la sala y lo marca como usado (admin) |
@@ -134,7 +135,7 @@
 
 | Método | Ruta | Descripción | Endpoint del backend que usa |
 |---|---|---|---|
-| GET | `/perfil` | Datos del cliente y entradas activas | `GET /usuarios/me`, `GET /compras/activas` |
+| GET | `/perfil` | Datos del cliente, entradas activas e historial de asistencia | `GET /usuarios/me`, `GET /compras/activas`, `GET /compras/vistas` |
 | POST | `/perfil` | Actualiza nombre y, opcionalmente, contraseña | `PATCH /usuarios/me` |
 
 ## BACKOFFICE (ADMIN)

@@ -6,6 +6,7 @@ from src.services.compras_service import (
     crear_compra,
     listar_entradas_activas,
     listar_compras,
+    listar_peliculas_vistas,
     obtener_compra,
     validar_codigo_qr,
     obtener_usuario_por_token,
@@ -87,6 +88,19 @@ def get_entradas_activas():
         return jsonify(limpiar_registros(entradas)), 200
     except Error as exc:
         return error("ERROR_BASE_DATOS", "No se pudieron consultar las entradas activas", str(exc), 500)
+
+
+@compras_bp.route("/compras/vistas", methods=["GET"])
+def get_peliculas_vistas():
+    id_usuario = _usuario_actual()
+    if id_usuario is None:
+        return error("SIN_AUTENTICACION", "No autenticado", "Token inválido o ausente", 401)
+
+    try:
+        peliculas = listar_peliculas_vistas(id_usuario)
+        return jsonify(limpiar_registros(peliculas)), 200
+    except Error as exc:
+        return error("ERROR_BASE_DATOS", "No se pudieron consultar las películas vistas", str(exc), 500)
 
 
 @compras_bp.route("/compras/<int:id_compra>", methods=["GET"])
