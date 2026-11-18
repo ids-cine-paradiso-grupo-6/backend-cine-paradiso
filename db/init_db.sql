@@ -46,8 +46,8 @@ CREATE TABLE generos (
 
 CREATE TABLE peliculas (
 	id INT AUTO_INCREMENT PRIMARY KEY,
-	imdb_id VARCHAR(50) NOT NULL UNIQUE,
-	titulo VARCHAR(200) NOT NULL,
+	imdb_id VARCHAR(50),
+	titulo VARCHAR(200) NOT NULL UNIQUE,
 	sinopsis TEXT,
 	duracion_min INT NOT NULL,
 	clasificacion VARCHAR(100),

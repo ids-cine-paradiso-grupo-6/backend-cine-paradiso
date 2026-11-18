@@ -3,7 +3,7 @@ from datetime import datetime
 import requests
 
 from db.db import ejecutar_consulta
-from src.services.peliculas_service import crear_pelicula
+from src.services.peliculas_service import crear_pelicula_por_imdb
 
 OMDB_URL = "https://www.omdbapi.com/"
 
@@ -98,5 +98,5 @@ def importar_pelicula(id_o_titulo):
         "fecha_estreno": pasar_fecha(datos_omdb.get("Released")),
         "generos_ids": generos_ids,
     }
-    pelicula, mensaje = crear_pelicula(datos)
+    pelicula, mensaje = crear_pelicula_por_imdb(datos)
     return pelicula, mensaje, 201 if pelicula else 500
