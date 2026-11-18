@@ -1,82 +1,176 @@
+
 {% extends "emails/base.html" %}
-{% block preheader %}Cine Paradiso - Tu compra está confirmada{% endblock %}
+
+{% block preheader %}
+Cine Paradiso - Tu compra está confirmada
+{% endblock %}
+
 {% block contenido %}
 
-  <h1 style="margin:0 0 16px; font-size:24px;">
-    ¡Compra confirmada, {{ nombre }}!
-  </h1>
-  <p style="margin:0; font-size:15px; font-weight:normal; color:#cccccc; line-height:1.6;">
-    Ya tenés tus entradas.<br>
-    Mostrá este código QR al ingresar a la sala.
-  </p>
+<h1 style="margin:0 0 16px; font-size:24px;">
+  ¡Compra confirmada, {{ nombre }}!
+</h1>
 
-  <table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px auto 0;">
-    <tr>
-      <td align="center" style="width:180px; height:180px; background-color:black;">
-        CÓDIGO QR
-      </td>
-    </tr>
-  </table>
-  <p style="margin:12px 0 0; font-size:13px; font-weight:normal; color:#888888; letter-spacing:1px;">
-    Código de entrada: CQ-2026-000123
-  </p>
+<p style="margin:0; font-size:15px; font-weight:normal; color:#cccccc; line-height:1.6;">
+  Ya tenés tus entradas.<br>
+  Mostrá este código QR al ingresar a la sala.
+</p>
 
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:28px; background-color:#1a1a1a; text-align:left; font-size:14px;">
-    <tr>
-      <td colspan="2" style="padding:14px 16px; border-bottom:1px solid #333333; color:#c8102e; font-size:12px; font-weight:bold; letter-spacing:2px;">
-        TU FUNCIÓN
-      </td>
-    </tr>
-    <tr>
-      <td style="padding:10px 16px; color:#888888; font-weight:normal;">Película</td>
-      <td style="padding:10px 16px; color:#f2f2f2;" align="right">Cinema Paradiso (1988)</td>
-    </tr>
-    <tr>
-      <td style="padding:10px 16px; color:#888888; font-weight:normal;">Fecha</td>
-      <td style="padding:10px 16px; color:#f2f2f2;" align="right">Sábado 14/11/2026 · 20:30</td>
-    </tr>
-    <tr>
-      <td style="padding:10px 16px; color:#888888; font-weight:normal;">Local</td>
-      <td style="padding:10px 16px; color:#f2f2f2;" align="right">Palermo · Sala 3</td>
-    </tr>
-    <tr>
-      <td style="padding:10px 16px 14px; color:#888888; font-weight:normal;">Butacas</td>
-      <td style="padding:10px 16px 14px; color:#f2f2f2;" align="right">F7, F8</td>
-    </tr>
-  </table>
+<table role="presentation" cellpadding="0" cellspacing="0"
+       style="margin:28px auto 0;">
+  <tr>
+    <td align="center"
+        style="width:200px; height:200px; background-color:#ffffff; padding:10px;">
 
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px; background-color:#1a1a1a; text-align:left; font-size:14px;">
-    <tr>
-      <td style="padding:14px 16px; border-bottom:1px solid #333333; color:#c8102e; font-size:12px; font-weight:bold; letter-spacing:2px;">
-        FACTURA
-      </td>
-      <td style="padding:14px 16px; border-bottom:1px solid #333333; color:#888888; font-size:12px; font-weight:normal;" align="right">
-        Nº 0001-00004521
-      </td>
-    </tr>
-    <tr>
-      <td style="padding:10px 16px; color:#cccccc; font-weight:normal;">2 x Entrada general</td>
-      <td style="padding:10px 16px; color:#f2f2f2;" align="right">$12.000</td>
-    </tr>
-    <tr>
-      <td style="padding:10px 16px; color:#cccccc; font-weight:normal;">1 x Combo pochoclos grande</td>
-      <td style="padding:10px 16px; color:#f2f2f2;" align="right">$5.500</td>
-    </tr>
-    <tr>
-      <td style="padding:10px 16px; color:#cccccc; font-weight:normal;">1 x Estacionamiento</td>
-      <td style="padding:10px 16px; color:#f2f2f2;" align="right">$2.000</td>
-    </tr>
-    <tr>
-      <td style="padding:14px 16px; border-top:1px solid #333333; color:#f2f2f2; font-size:16px;">TOTAL</td>
-      <td style="padding:14px 16px; border-top:1px solid #333333; color:#f2f2f2; font-size:16px;" align="right">$19.500</td>
-    </tr>
-  </table>
+      {% if qr_disponible %}
+      <img
+        src="cid:qr_entrada"
+        alt="Código QR de tu entrada"
+        width="180"
+        height="180"
+        style="display:block; width:180px; height:180px; border:0; outline:none;"
+      >
+      {% else %}
+      <p style="color:#333333; font-size:13px;">
+        No se pudo generar el código QR.
+      </p>
+      {% endif %}
 
-  <a href="#" style="margin-top:28px; padding:14px 32px; background-color:#c8102e; color:#ffffff; font-size:15px; font-weight:bold; text-decoration:none; border-radius:4px;">
-  Ver mi compra
-</a>
-<p style="margin:0; font-size:12px;margin-top:20px; color:#b58686; line-height:1.6;font-weight: 300;">
-    Podés cancelar tu entrada hasta 2 horas antes de la función desde "Mis compras".
-  </p>
+    </td>
+  </tr>
+</table>
+
+<p style="margin:12px 0 0; font-size:13px; font-weight:normal; color:#888888; letter-spacing:1px; text-align:center;">
+  Código de entrada: {{ codigo_principal }}
+</p>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+       style="margin-top:28px; background-color:#1a1a1a; text-align:left; font-size:14px;">
+
+  <tr>
+    <td colspan="2"
+        style="padding:14px 16px; border-bottom:1px solid #333333; color:#c8102e; font-size:12px; font-weight:bold; letter-spacing:2px;">
+      TU FUNCIÓN
+    </td>
+  </tr>
+
+  <tr>
+    <td style="padding:10px 16px; color:#888888; font-weight:normal;">
+      Película
+    </td>
+    <td style="padding:10px 16px; color:#f2f2f2;" align="right">
+      {{ titulo_pelicula }}
+    </td>
+  </tr>
+
+  <tr>
+    <td style="padding:10px 16px; color:#888888; font-weight:normal;">
+      Fecha
+    </td>
+    <td style="padding:10px 16px; color:#f2f2f2;" align="right">
+      {{ fecha_funcion_txt }}
+    </td>
+  </tr>
+
+  <tr>
+    <td style="padding:10px 16px; color:#888888; font-weight:normal;">
+      Local
+    </td>
+    <td style="padding:10px 16px; color:#f2f2f2;" align="right">
+      {{ local_sala_txt }}
+    </td>
+  </tr>
+
+  <tr>
+    <td style="padding:10px 16px 14px; color:#888888; font-weight:normal;">
+      Butacas
+    </td>
+    <td style="padding:10px 16px 14px; color:#f2f2f2;" align="right">
+      {{ entradas_txt }}
+    </td>
+  </tr>
+
+</table>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+       style="margin-top:16px; background-color:#1a1a1a; text-align:left; font-size:14px;">
+
+  <tr>
+    <td style="padding:14px 16px; border-bottom:1px solid #333333; color:#c8102e; font-size:12px; font-weight:bold; letter-spacing:2px;">
+      FACTURA
+    </td>
+
+    <td style="padding:14px 16px; border-bottom:1px solid #333333; color:#888888; font-size:12px; font-weight:normal;"
+        align="right">
+      Nº {{ numero_factura }}
+    </td>
+  </tr>
+
+  <tr>
+    <td style="padding:10px 16px; color:#cccccc; font-weight:normal;">
+      {{ cantidad_entradas }} x Entrada general
+    </td>
+
+    <td style="padding:10px 16px; color:#f2f2f2;" align="right">
+      {{ subtotal_entradas_fmt }}
+    </td>
+  </tr>
+
+  {% for servicio in servicios_txt %}
+  <tr>
+    <td style="padding:10px 16px; color:#cccccc; font-weight:normal;">
+      {{ servicio.cantidad }} x {{ servicio.nombre }}
+    </td>
+
+    <td style="padding:10px 16px; color:#f2f2f2;" align="right">
+      {{ servicio.subtotal_fmt }}
+    </td>
+  </tr>
+  {% endfor %}
+
+  <tr>
+    <td style="padding:14px 16px; border-top:1px solid #333333; color:#f2f2f2; font-size:16px;">
+      TOTAL
+    </td>
+
+    <td style="padding:14px 16px; border-top:1px solid #333333; color:#f2f2f2; font-size:16px;"
+        align="right">
+      {{ total_fmt }}
+    </td>
+  </tr>
+
+</table>
+
+<table role="presentation" cellpadding="0" cellspacing="0"
+       width="100%" style="margin-top:28px;">
+
+  <tr>
+    <td align="center">
+
+      <a href="{{ url_ver_compra }}"
+         style="display:inline-block; padding:14px 32px; background-color:#c8102e; color:#ffffff; font-size:15px; font-weight:bold; text-decoration:none; border-radius:4px;">
+        VER MI COMPRA
+      </a>
+
+    </td>
+  </tr>
+
+  <tr>
+    <td align="center" style="padding-top:14px;">
+
+      <a href="{{ url_ver_compra }}"
+         style="display:inline-block; padding:12px 28px; background-color:#333333; color:#ffffff; font-size:14px; font-weight:bold; text-decoration:none; border:1px solid #555555; border-radius:4px;">
+        IR A CANCELAR MI COMPRA
+      </a>
+
+    </td>
+  </tr>
+
+</table>
+
+<p style="margin:20px 0 0; font-size:12px; color:#b58686; line-height:1.6; font-weight:300; text-align:center;">
+  Podés cancelar tu compra desde Mis compras hasta 2 horas antes del inicio de la función.
+  Para completar la operación, deberás ingresar a tu cuenta y confirmar la cancelación.
+</p>
 
 {% endblock %}

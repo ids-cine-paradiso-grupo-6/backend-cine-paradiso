@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 
 from src.constants import HORAS_MINIMAS_CANCELACION
-from db.db import ejecutar_consulta
+from db.db import ejecutar_consulta, obtener_conexion
 from src.utils import generar_qr
 
 
@@ -27,12 +27,41 @@ def _a_datetime(valor):
     return valor
 
 
+def _obtener_datos_usuario(id_usuario):
+    return _uno(
+        "SELECT id, email, nombre_completo FROM usuarios WHERE id = %s",
+        (id_usuario,),
+    )
+
+
 def obtener_funcion(id_funcion):
     return _uno(
         """SELECT f.id, f.sala_id, f.precio, f.fecha_hora, f.idioma,
                   p.duracion_min, p.titulo
            FROM funciones f
            INNER JOIN peliculas p ON p.id = f.pelicula_id
+           WHERE f.id = %s""",
+        (id_funcion,),
+    )
+
+
+def _obtener_datos_funcion_compra(id_funcion):
+    """Trae datos extendidos de la función para el mail: película, fecha/hora,
+    sala y local."""
+    return _uno(
+        """SELECT f.id AS id_funcion,
+                  f.fecha_hora,
+                  f.precio,
+                  f.idioma,
+                  p.titulo AS titulo_pelicula,
+                  p.duracion_min,
+                  s.nombre AS nombre_sala,
+                  l.nombre AS nombre_local,
+                  l.direccion AS direccion_local
+           FROM funciones f
+           INNER JOIN peliculas p ON p.id = f.pelicula_id
+           INNER JOIN salas s ON s.id = f.sala_id
+           INNER JOIN locales l ON l.id = s.local_id
            WHERE f.id = %s""",
         (id_funcion,),
     )
@@ -45,16 +74,6 @@ def obtener_butaca(id_butaca):
     )
 
 
-def butaca_ocupada(id_funcion, id_butaca):
-    fila = _uno(
-        """SELECT id FROM entradas
-           WHERE funcion_id = %s AND butaca_id = %s
-             AND estado IN ('reservada', 'pagada', 'usada')""",
-        (id_funcion, id_butaca),
-    )
-    return fila is not None
-
-
 def obtener_servicio(id_servicio):
     return _uno(
         "SELECT id, precio, disponible FROM servicios WHERE id = %s",
@@ -64,8 +83,8 @@ def obtener_servicio(id_servicio):
 
 def obtener_compra(id_compra):
     compra = _uno(
-        """SELECT id, usuario_id AS id_usuario, fecha_reserva AS fecha,
-                  total, estado
+        """SELECT id, usuario_id AS id_usuario, funcion_id,
+                  fecha_reserva AS fecha, total, estado
            FROM reservas WHERE id = %s""",
         (id_compra,),
     )
@@ -90,12 +109,24 @@ def obtener_compra(id_compra):
         (id_compra,),
     )
 
+    datos_funcion = _obtener_datos_funcion_compra(compra["funcion_id"]) if compra.get("funcion_id") else None
+
     compra["entradas"] = entradas or []
     compra["servicios"] = servicios or []
+    compra["funcion"] = datos_funcion or {}
     return compra
 
 
 def crear_compra(id_usuario, id_funcion, butacas, servicios):
+    """Crea una compra completa de forma ATÓMICA.
+
+    Maneja elegantemente el caso en que el usuario ya tenga una reserva 'pendiente'
+    (bloqueo temporal) para esta función: la recicla en lugar de fallar por 
+    "butaca ocupada" contra uno mismo.
+    """
+    from mysql.connector import Error
+    from src.services.funciones_service import liberar_bloqueos_expirados
+
     funcion = obtener_funcion(id_funcion)
     if funcion is None:
         raise LookupError("La función no existe")
@@ -120,42 +151,155 @@ def crear_compra(id_usuario, id_funcion, butacas, servicios):
 
     total = total_entradas + total_servicios
 
-    id_compra = _ejecutar(
-        "INSERT INTO reservas (usuario_id, funcion_id, total, estado) VALUES (%s, %s, %s, 'confirmada')",
-        (id_usuario, id_funcion, total),
-    )
+    conexion = obtener_conexion()
+    if not conexion:
+        raise Error("No se pudo conectar con la base de datos")
 
-    for id_butaca in butacas:
-        butaca = obtener_butaca(id_butaca)
-        if butaca is None:
-            raise LookupError(f"La butaca {id_butaca} no existe")
-        if butaca["sala_id"] != funcion["sala_id"]:
-            raise ValueError(f"La butaca {id_butaca} no pertenece a la sala de la función")
-        if butaca_ocupada(id_funcion, id_butaca):
-            raise ValueError(f"La butaca {id_butaca} ya está ocupada")
+    cursor = None
+    try:
+        cursor = conexion.cursor(dictionary=True)
 
-        id_entrada = _ejecutar(
-            """INSERT INTO entradas
-               (reserva_id, funcion_id, butaca_id, estado, qr_codigo)
-               VALUES (%s, %s, %s, 'pagada', %s)""",
-            (id_compra, id_funcion, id_butaca, ""),
+        # 0) Limpiar bloqueos vencidos (de cualquier usuario) para esta función,
+        #    así no frenan la compra butacas que ya deberían estar libres.
+        liberar_bloqueos_expirados(cursor, id_funcion)
+
+        # 1) Buscar reservas PENDIENTES de este usuario para esta función
+        cursor.execute(
+            "SELECT id FROM reservas WHERE usuario_id = %s AND funcion_id = %s AND estado = 'pendiente' ORDER BY id",
+            (id_usuario, id_funcion)
         )
+        reservas_pendientes = cursor.fetchall()
 
-        codigo_qr = generar_qr(id_compra, id_entrada)
-        _ejecutar(
-            "UPDATE entradas SET qr_codigo = %s WHERE id = %s",
-            (codigo_qr, id_entrada),
+        if reservas_pendientes:
+            id_compra = reservas_pendientes[0]["id"]
+
+            # Si por algún motivo quedó más de una pendiente del mismo usuario,
+            # se reciclan: se conserva la primera y se borran las demás.
+            for extra in reservas_pendientes[1:]:
+                cursor.execute("DELETE FROM entradas WHERE reserva_id = %s", (extra["id"],))
+                cursor.execute("DELETE FROM reserva_servicios WHERE reserva_id = %s", (extra["id"],))
+                cursor.execute("DELETE FROM reservas WHERE id = %s", (extra["id"],))
+            
+            # Limpiamos las entradas y servicios anteriores de esta reserva pendiente 
+            # para evitar inconsistencias (ej: el usuario bloqueó 3 butacas pero ahora paga 2)
+            cursor.execute("DELETE FROM entradas WHERE reserva_id = %s", (id_compra,))
+            cursor.execute("DELETE FROM reserva_servicios WHERE reserva_id = %s", (id_compra,))
+            
+            # Actualizamos la reserva pendiente a confirmada y ajustamos el total
+            # (expira_en se limpia: ya no es un bloqueo temporal)
+            cursor.execute(
+                "UPDATE reservas SET estado = 'confirmada', total = %s, expira_en = NULL WHERE id = %s",
+                (total, id_compra)
+            )
+        else:
+            # Insertar la reserva nueva desde cero
+            cursor.execute(
+                "INSERT INTO reservas (usuario_id, funcion_id, total, estado) VALUES (%s, %s, %s, 'confirmada')",
+                (id_usuario, id_funcion, total),
+            )
+            id_compra = cursor.lastrowid
+
+        # 2) Validar butacas e insertar entradas
+        for id_butaca in butacas:
+            cursor.execute(
+                "SELECT id, sala_id FROM butacas WHERE id = %s",
+                (id_butaca,),
+            )
+            butaca = cursor.fetchone()
+            if butaca is None:
+                raise LookupError(f"La butaca {id_butaca} no existe")
+            if butaca["sala_id"] != funcion["sala_id"]:
+                raise ValueError(f"La butaca {id_butaca} no pertenece a la sala de la función")
+
+            # Chequeo: ¿Ya existe una entrada para esta butaca y función?
+            cursor.execute(
+                """SELECT e.id, r.usuario_id, r.estado as reserva_estado 
+                   FROM entradas e
+                   JOIN reservas r ON e.reserva_id = r.id
+                   WHERE e.funcion_id = %s AND e.butaca_id = %s""",
+                (id_funcion, id_butaca),
+            )
+            entrada_existente = cursor.fetchone()
+
+            if entrada_existente:
+                # Si la entrada existe, pero es parte de una reserva PENDIENTE del MISMO usuario,
+                # la ignoramos porque ya la borramos arriba (o la estamos por reciclar).
+                # Si es de otro usuario o ya está confirmada/pagada, sí está ocupada.
+                es_mismo_usuario_pendiente = (
+                    entrada_existente['usuario_id'] == id_usuario and 
+                    entrada_existente['reserva_estado'] == 'pendiente'
+                )
+                if not es_mismo_usuario_pendiente:
+                    raise ValueError(f"La butaca {id_butaca} ya está ocupada")
+
+            # Entrada nueva (o reciclada, ya que borramos las anteriores si era pendiente)
+            cursor.execute(
+                """INSERT INTO entradas
+                   (reserva_id, funcion_id, butaca_id, estado, qr_codigo)
+                   VALUES (%s, %s, %s, 'pagada', %s)""",
+                (id_compra, id_funcion, id_butaca, ""),
+            )
+            id_entrada = cursor.lastrowid
+
+            # Generar y asignar QR
+            codigo_qr = generar_qr(id_compra, id_entrada)
+            cursor.execute(
+                "UPDATE entradas SET qr_codigo = %s WHERE id = %s",
+                (codigo_qr, id_entrada),
+            )
+
+        # 3) Insertar servicios
+        for s in servicios_validos:
+            cursor.execute(
+                """INSERT INTO reserva_servicios
+                   (reserva_id, servicio_id, cantidad, subtotal)
+                   VALUES (%s, %s, %s, %s)""",
+                (id_compra, s["id_servicio"], s["cantidad"], s["subtotal"]),
+            )
+
+        # 4) Commit único
+        conexion.commit()
+
+    except Exception:
+        if conexion:
+            conexion.rollback()
+        raise
+
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if conexion.is_connected():
+            conexion.close()
+
+    # Releer la compra ya confirmada
+    compra = obtener_compra(id_compra)
+
+    # Enviar mail fuera de la transacción: si falla el SMTP, la compra ya está OK.
+    _enviar_mail_compra(id_usuario, compra)
+
+    return compra
+
+
+def _enviar_mail_compra(id_usuario, compra):
+    if not compra:
+        return
+    try:
+        from src.services.email_service import enviar_ticket_compra
+
+        usuario = _obtener_datos_usuario(id_usuario)
+        if not usuario or not usuario.get("email"):
+            return
+
+        url_ver_compra = f"http://127.0.0.1:8080/mis-compras/{compra['id']}"
+
+        enviar_ticket_compra(
+            email_destino=usuario["email"],
+            nombre_usuario=usuario.get("nombre_completo") or "cliente",
+            compra=compra,
+            url_ver_compra=url_ver_compra,
         )
-
-    for s in servicios_validos:
-        _ejecutar(
-            """INSERT INTO reserva_servicios
-               (reserva_id, servicio_id, cantidad, subtotal)
-               VALUES (%s, %s, %s, %s)""",
-            (id_compra, s["id_servicio"], s["cantidad"], s["subtotal"]),
-        )
-
-    return obtener_compra(id_compra)
+    except Exception as e:
+        print(f"No se pudo enviar el mail de la compra {compra.get('id')}: {e}")
 
 
 def listar_compras(id_usuario, limit, offset):
@@ -219,6 +363,7 @@ def listar_peliculas_vistas(id_usuario):
 
 
 def cancelar_compra(id_compra, id_usuario):
+    """Cancela la reserva y BORRA las entradas asociadas."""
     compra = _uno(
         "SELECT id, usuario_id AS id_usuario, estado FROM reservas WHERE id = %s",
         (id_compra,),
@@ -247,8 +392,8 @@ def cancelar_compra(id_compra, id_usuario):
             f"Solo se puede cancelar hasta {HORAS_MINIMAS_CANCELACION} horas antes de la función"
         )
 
+    _ejecutar("DELETE FROM entradas WHERE reserva_id = %s", (id_compra,))
     _ejecutar("UPDATE reservas SET estado = 'cancelada' WHERE id = %s", (id_compra,))
-    _ejecutar("UPDATE entradas SET estado = 'cancelada' WHERE reserva_id = %s", (id_compra,))
 
     return obtener_compra(id_compra)
 

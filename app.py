@@ -1,3 +1,6 @@
+
+import os
+
 from flask import Flask, jsonify, render_template
 from dotenv import load_dotenv
 from flask_cors import CORS
@@ -6,12 +9,11 @@ from src.routes.locales_salas_routes import locales_salas_bp
 from src.routes.servicios_routes import servicios_bp
 from src.routes.peliculas_routes import peliculas_bp
 from src.routes.funciones_routes import funciones_bp
-from src.routes.peliculas_routes import peliculas_bp
 from src.routes.compras import compras_bp
 from src.routes.estadisticas_routes import estadisticas_bp
 from src.routes.auth_routes import auth_bp
 from src.routes.usuarios_routes import usuarios_bp
-from src.routes.peliculas_routes import peliculas_bp
+from src.extensions import mail
 
 load_dotenv()
 
@@ -20,13 +22,29 @@ def create_app():
 	CORS(app)
 	app.json.sort_keys = False
 
+	# Configuración SMTP (Flask-Mail)
+	app.config["MAIL_SERVER"] = os.getenv("MAIL_SERVER", "smtp.gmail.com")
+	app.config["MAIL_PORT"] = int(os.getenv("MAIL_PORT", "587"))
+	app.config["MAIL_USE_TLS"] = os.getenv("MAIL_USE_TLS", "true").lower() == "true"
+	app.config["MAIL_USE_SSL"] = os.getenv("MAIL_USE_SSL", "false").lower() == "true"
+	app.config["MAIL_USERNAME"] = os.getenv("MAIL_USERNAME")
+	app.config["MAIL_PASSWORD"] = os.getenv("MAIL_PASSWORD")
+	app.config["MAIL_DEFAULT_SENDER"] = os.getenv("MAIL_DEFAULT_SENDER")
+
+	mail.init_app(app)
+
 	app.register_blueprint(locales_salas_bp)
 	app.register_blueprint(servicios_bp)
 	app.register_blueprint(funciones_bp)
 	app.register_blueprint(peliculas_bp)
 	app.register_blueprint(compras_bp)
 	app.register_blueprint(estadisticas_bp)
+
+# Autenticación: mantener compatibilidad con las rutas anteriores
 	app.register_blueprint(auth_bp)
+
+# También exponer las rutas bajo /auth
+	app.register_blueprint(auth_bp, url_prefix="/auth", name="auth_prefixed")
 	app.register_blueprint(usuarios_bp)
 
 	@app.errorhandler(404)
