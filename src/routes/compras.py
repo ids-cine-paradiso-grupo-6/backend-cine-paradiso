@@ -4,7 +4,9 @@ from mysql.connector import Error
 from src.services.compras_service import (
     cancelar_compra,
     crear_compra,
+    listar_entradas_activas,
     listar_compras,
+    listar_peliculas_vistas,
     obtener_compra,
     validar_codigo_qr,
     obtener_usuario_por_token,
@@ -73,6 +75,32 @@ def get_compras():
         return error("ERROR_VALIDACION", "Parámetros inválidos", str(exc), 400)
     except Error as exc:
         return error("ERROR_BASE_DATOS", "No se pudieron consultar las compras", str(exc), 500)
+
+
+@compras_bp.route("/compras/activas", methods=["GET"])
+def get_entradas_activas():
+    id_usuario = _usuario_actual()
+    if id_usuario is None:
+        return error("SIN_AUTENTICACION", "No autenticado", "Token inválido o ausente", 401)
+
+    try:
+        entradas = listar_entradas_activas(id_usuario)
+        return jsonify(limpiar_registros(entradas)), 200
+    except Error as exc:
+        return error("ERROR_BASE_DATOS", "No se pudieron consultar las entradas activas", str(exc), 500)
+
+
+@compras_bp.route("/compras/vistas", methods=["GET"])
+def get_peliculas_vistas():
+    id_usuario = _usuario_actual()
+    if id_usuario is None:
+        return error("SIN_AUTENTICACION", "No autenticado", "Token inválido o ausente", 401)
+
+    try:
+        peliculas = listar_peliculas_vistas(id_usuario)
+        return jsonify(limpiar_registros(peliculas)), 200
+    except Error as exc:
+        return error("ERROR_BASE_DATOS", "No se pudieron consultar las películas vistas", str(exc), 500)
 
 
 @compras_bp.route("/compras/<int:id_compra>", methods=["GET"])

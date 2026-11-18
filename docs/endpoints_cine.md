@@ -4,22 +4,23 @@
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| POST | `/auth/registro` | Crea un cliente |
-| POST | `/auth/confirmar-cuenta` | Marca la cuenta como confirmada |
-| POST | `/auth/login` | Rechaza si la cuenta no está confirmada o está inactiva y devuelve un token |
-| POST | `/auth/recuperar-clave` | Envía el mail con el enlace. Responde siempre igual (no revela si el email existe) |
-| POST | `/auth/restablecer-clave` | Restablece la clave |
+| POST | `/registro` | Crea un cliente |
+| POST | `/confirmar-cuenta` | Marca la cuenta como confirmada |
+| POST | `/login` | Rechaza si la cuenta no está confirmada o está inactiva y devuelve un token |
+| POST | `/logout` | Cierra la sesión del token enviado |
+| POST | `/recuperar-clave` | Envía el mail con el enlace. Responde siempre igual (no revela si el email existe) |
+| POST | `/restablecer-clave` | Restablece la clave |
 
 ## Usuarios
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/usuarios/me` | Perfil del usuario logueado |
-| PATCH | `/usuarios/me` | Modifica el perfil |
-| GET | `/usuarios` | Lista usuarios |
-| GET | `/usuarios/{id}` | Detalle de un usuario |
-| POST | `/usuarios` | Crea un usuario (con rol) |
-| PATCH | `/usuarios/{id}` | Modifica datos y rol |
-| DELETE | `/usuarios/{id}` | Da de baja un usuario |
+| GET | `/usuarios/me` | Perfil del usuario logueado (requiere Bearer token) |
+| PATCH | `/usuarios/me` | Actualiza `nombre_completo` y/o `clave` del usuario logueado |
+| GET | `/usuarios` | Lista usuarios (solo admin) |
+| GET | `/usuarios/{id}` | Detalle de un usuario (solo admin) |
+| POST | `/usuarios` | Crea un usuario (solo admin; requiere nombre, email, clave y rol) |
+| PATCH | `/usuarios/{id}` | Actualiza nombre, email, rol y/o clave (solo admin) |
+| DELETE | `/usuarios/{id}` | Da de baja un usuario (solo admin) |
 
 ## Películas y géneros
 
@@ -70,6 +71,8 @@
 |---|---|---|
 | POST | `/compras` | Crea la compra, genera el QR y envía la factura por mail |
 | GET | `/compras` | Historial de compras del cliente |
+| GET | `/compras/activas` | Entradas pagadas del usuario para funciones futuras (requiere autenticación) |
+| GET | `/compras/vistas` | Películas de funciones pasadas a las que asistió el usuario (requiere autenticación) |
 | GET | `/compras/{id}` | Detalle de una compra |
 | PATCH | `/compras/{id}/estado` | Cancela la compra (hasta cierto tiempo antes de la función) |
 | POST | `/compras/validar` | Valida el QR en la sala y lo marca como usado (admin) |
@@ -121,19 +124,19 @@
 | Método | Ruta | Descripción | Endpoint del backend que usa |
 |---|---|---|---|
 | GET | `/login` | Muestra el modal de inicio de sesión | (ninguno) |
-| POST | `/login` | Inicia sesión | `POST /auth/login` |
-| GET/POST | `/registro` | Muestra el modal de registro y crea el usuario | `POST /auth/registro` |
-| POST | `/logout` | Cierra sesión | (sesión de Flask) |
-| GET | `/confirmar-cuenta/<token>` | Confirma la cuenta | `POST /auth/confirmar-cuenta` |
-| GET/POST | `/recuperar-clave` | Recupera la clave pidiendo el email | `POST /auth/recuperar-clave` |
-| GET/POST | `/restablecer-clave/<token>` | Nueva clave | `POST /auth/restablecer-clave` |
+| POST | `/login` | Inicia sesión | `POST /login` |
+| GET/POST | `/registro` | Muestra el modal de registro y crea el usuario | `POST /registro` |
+| POST | `/logout` | Cierra sesión | `POST /logout` |
+| GET | `/confirmar-cuenta/<token>` | Confirma la cuenta | `POST /confirmar-cuenta` |
+| GET/POST | `/recuperar-clave` | Recupera la clave pidiendo el email | `POST /recuperar-clave` |
+| GET/POST | `/restablecer-clave/<token>` | Nueva clave | `POST /restablecer-clave` |
 
 ## Usuarios
 
 | Método | Ruta | Descripción | Endpoint del backend que usa |
 |---|---|---|---|
-| GET | `/perfil` | Datos del cliente | `GET /usuarios/me` |
-| POST | `/perfil` | Modifica los datos | `PATCH /usuarios/me` |
+| GET | `/perfil` | Datos del cliente, entradas activas e historial de asistencia | `GET /usuarios/me`, `GET /compras/activas`, `GET /compras/vistas` |
+| POST | `/perfil` | Actualiza nombre y, opcionalmente, contraseña | `PATCH /usuarios/me` |
 
 ## BACKOFFICE (ADMIN)
 
@@ -141,8 +144,8 @@
 
 | Método | Ruta | Descripción | Endpoint del backend que usa |
 |---|---|---|---|
-| GET/POST | `/admin/login` | Login (verifica el rol de admin) | `POST /auth/login` |
-| POST | `/admin/logout` | Cierra la sesión | (Sesión de Flask) |
+| GET/POST | `/admin/login` | Login (verifica el rol de admin) | `POST /login` |
+| POST | `/admin/logout` | Cierra la sesión | `POST /logout` |
 
 
 ## Estadisticas
@@ -155,10 +158,10 @@
 
 | Método | Ruta | Descripción | Endpoint del backend que usa |
 |---|---|---|---|
-| GET | `/admin/usuarios` | Lista y búsqueda de usuarios | `...` |
-| GET/POST | `/admin/usuarios/nuevo` | Alta de un usuario | `...` |
-| GET/POST | `/admin/usuarios/<id>/editar` | Editar un usuario por id (datos y rol) | `...` |
-| POST | `/admin/usuarios/<id>/baja` | Baja de un usuario | `...` |
+| GET | `/admin/usuarios` | Lista y búsqueda de usuarios | `GET /usuarios` |
+| GET/POST | `/admin/usuarios/nuevo` | Alta de usuario | `POST /usuarios` |
+| GET/POST | `/admin/usuarios/<id>/editar` | Edita datos, rol y opcionalmente contraseña | `GET/PATCH /usuarios/{id}` |
+| POST | `/admin/usuarios/<id>/eliminar` | Baja de un usuario | `DELETE /usuarios/{id}` |
 
 ## Peliculas
 
