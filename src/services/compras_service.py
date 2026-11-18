@@ -317,6 +317,51 @@ def listar_compras(id_usuario, limit, offset):
     return filas or [], total["total"]
 
 
+def listar_entradas_activas(id_usuario):
+    return _todos(
+        """SELECT r.id AS id_compra, e.id AS id_entrada, e.qr_codigo,
+                  b.fila, b.numero, f.fecha_hora,
+                  p.titulo AS pelicula, p.poster_url,
+                  s.nombre AS sala, l.nombre AS sucursal
+           FROM reservas r
+           INNER JOIN entradas e ON e.reserva_id = r.id
+           INNER JOIN butacas b ON b.id = e.butaca_id
+           INNER JOIN funciones f ON f.id = e.funcion_id
+           INNER JOIN peliculas p ON p.id = f.pelicula_id
+           INNER JOIN salas s ON s.id = f.sala_id
+           INNER JOIN locales l ON l.id = s.local_id
+           WHERE r.usuario_id = %s
+             AND r.estado = 'confirmada'
+             AND e.estado = 'pagada'
+             AND e.fecha_uso IS NULL
+             AND f.fecha_hora > NOW()
+           ORDER BY f.fecha_hora, r.id, e.id""",
+        (id_usuario,),
+    )
+
+
+def listar_peliculas_vistas(id_usuario):
+    return _todos(
+        """SELECT p.id AS id_pelicula, p.titulo, p.poster_url,
+                  GROUP_CONCAT(DISTINCT g.nombre ORDER BY g.nombre SEPARATOR ', ') AS generos,
+                  MAX(e.fecha_uso) AS fecha_vista
+           FROM reservas r
+           INNER JOIN entradas e ON e.reserva_id = r.id
+           INNER JOIN funciones f ON f.id = e.funcion_id
+           INNER JOIN peliculas p ON p.id = f.pelicula_id
+           LEFT JOIN pelicula_genero pg ON pg.pelicula_id = p.id
+           LEFT JOIN generos g ON g.id = pg.genero_id
+           WHERE r.usuario_id = %s
+             AND r.estado = 'confirmada'
+             AND e.estado = 'usada'
+             AND e.fecha_uso IS NOT NULL
+             AND f.fecha_hora < NOW()
+           GROUP BY p.id, p.titulo, p.poster_url
+           ORDER BY fecha_vista DESC""",
+        (id_usuario,),
+    )
+
+
 def cancelar_compra(id_compra, id_usuario):
     """Cancela la reserva y BORRA las entradas asociadas."""
     compra = _uno(

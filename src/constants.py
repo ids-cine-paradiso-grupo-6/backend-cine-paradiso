@@ -59,10 +59,3 @@ CAMPOS_TEXTO_OPCIONALES = ("sinopsis", "clasificacion", "poster_url")
 LIMITE_PAGINACION_DEFECTO = 10
 
 HORAS_MINIMAS_CANCELACION = 2
-
-DB_CONFIG = {
-    "host": "localhost",
-    "user": "root",
-    "password": "mkl389mkl389",
-    "database": "cine_paradiso"
-}

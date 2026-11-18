@@ -1,7 +1,7 @@
 import mysql.connector
-from src.constants import DB_CONFIG
 import bcrypt
 import secrets
+from db.db import obtener_conexion
 
 from src.services.email_service import (
     enviar_confirmacion_cuenta,
@@ -20,7 +20,7 @@ def crear_cliente_service(data):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
+        conexion = obtener_conexion()
         if not conexion:
             return {"error": "No se pudo establecer conexión con la base de datos."}, 500
 
@@ -103,10 +103,7 @@ def confirmar_cuenta_service(token):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
-        if not conexion:
-            return {"error": "No se pudo establecer conexión con la base de datos."}, 500
-
+        conexion = obtener_conexion()
         cursor = conexion.cursor(dictionary=True)
 
         cursor.execute(
@@ -166,7 +163,7 @@ def login_usuario_service(data):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
+        conexion = obtener_conexion()
         if not conexion:
             return {
                 "error": "No se pudo establecer conexión con la base de datos."
@@ -241,10 +238,7 @@ def recuperar_clave_service(data):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
-        if not conexion:
-            return {"error": "Error de conexión con la base de datos."}, 500
-
+        conexion = obtener_conexion()
         cursor = conexion.cursor(dictionary=True)
 
         cursor.execute(
@@ -314,10 +308,7 @@ def restablecer_clave_service(data):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
-        if not conexion:
-            return {"error": "Error de conexión con la base de datos."}, 500
-
+        conexion = obtener_conexion()
         cursor = conexion.cursor(dictionary=True)
 
         cursor.execute(
@@ -370,7 +361,7 @@ def cerrar_sesion_usuario(auth_header):
     conexion = None
     cursor = None
     try:
-        conexion = mysql.connector.connect(**DB_CONFIG)
+        conexion = obtener_conexion()
         cursor = conexion.cursor()
 
         cursor.execute(

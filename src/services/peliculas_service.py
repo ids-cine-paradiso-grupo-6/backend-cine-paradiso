@@ -76,6 +76,31 @@ def crear_pelicula(datos):
     generos_ids = [int(genero_id) for genero_id in datos.get("generos_ids", [])]
 
     _verificar_generos(generos_ids)
+        
+    pelicula_id = ejecutar_consulta(
+        """
+        INSERT INTO peliculas (titulo, sinopsis, duracion_min, clasificacion, poster_url, fecha_estreno, activa)
+        VALUES (%s, %s, %s, %s, %s, %s, TRUE)
+        """,
+        (
+            datos.get("titulo").strip(),
+            datos.get("sinopsis"),
+            int(datos.get("duracion_min")),
+            datos.get("clasificacion"),
+            datos.get("poster_url"),
+            datos.get("fecha_estreno"),
+        ),
+        return_id=True,
+    )
+    if pelicula_id is None:
+        raise RuntimeError("No se pudo registrar la película.")
+    _asociar_generos(pelicula_id, generos_ids)
+    return obtener_pelicula_id(pelicula_id), MSG_PELICULA_CREADA
+
+def crear_pelicula_por_imdb(datos):
+    generos_ids = [int(genero_id) for genero_id in datos.get("generos_ids", [])]
+
+    _verificar_generos(generos_ids)
     pelicula_id = ejecutar_consulta(
         """
         INSERT INTO peliculas (imdb_id, titulo, sinopsis, duracion_min, clasificacion, poster_url, fecha_estreno, activa)

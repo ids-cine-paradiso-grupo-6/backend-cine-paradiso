@@ -12,7 +12,9 @@ from src.validators.peliculas_validators import (
     validar_id_pelicula,
     validar_genero,
     validar_asignacion_generos,
-    validar_importacion_omdb
+    validar_importacion_omdb,
+    titulo_repetido,
+    titulo_repetido_imdb
 )
 from src.services.peliculas_service import (
     obtener_peliculas,
@@ -63,6 +65,10 @@ def registrar_pelicula():
     if not es_valido:
         return responder_error(mensaje=mensaje_error, estado=400)
 
+    pelicula_repetida = titulo_repetido(datos)
+    if pelicula_repetida:
+        return pelicula_repetida
+
     try:
         resultado, mensaje = crear_pelicula(datos)
         if not resultado:
@@ -89,6 +95,9 @@ def importar_pelicula_omdb():
     if not es_valido:
         return responder_error(mensaje=mensaje_error, estado=400)
 
+    pelicula_repetida = titulo_repetido_imdb(datos)
+    if pelicula_repetida:
+        return pelicula_repetida
     try:
         pelicula, mensaje, estado = importar_pelicula(datos["busqueda"].strip())
         if not pelicula:

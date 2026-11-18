@@ -5,11 +5,11 @@ from mysql.connector import Error
 def obtener_conexion():
     try:
         conexion = mysql.connector.connect(
-            host=os.getenv("DB_HOST", "localhost"),
-            port=int(os.getenv("DB_PORT", "3306")),
-            user=os.getenv("DB_USER", "root"),
-            password=os.getenv("DB_PASSWORD", "mkl389mkl389"),
-            database=os.getenv("DB_NAME", "cine_paradiso"),
+            host=os.getenv("DB_HOST", ""),
+            port=int(os.getenv("DB_PORT", "")),
+            user=os.getenv("DB_USER", ""),
+            password=os.getenv("DB_PASSWORD", ""),
+            database=os.getenv("DB_NAME", ""),
         )
         if conexion.is_connected():
             return conexion

@@ -1,4 +1,6 @@
 from datetime import date
+import mysql.connector
+from db.db import obtener_conexion
 
 from src.constants import (
     CAMPOS_CREACION,
@@ -40,7 +42,6 @@ def _validar_fecha_estreno(fecha):
         return False, "El campo 'fecha_estreno' debe tener formato YYYY-MM-DD."
     return True, None
 
-
 def validar_creacion_pelicula(datos):
 
     if not isinstance(datos, dict) or not datos:
@@ -50,15 +51,12 @@ def validar_creacion_pelicula(datos):
     if campos_desconocidos:
         return False, f"Campos no permitidos: {', '.join(sorted(campos_desconocidos))}."
 
-    imdb_id = datos.get("imdb_id")
     titulo = datos.get("titulo")
     duracion_min = datos.get("duracion_min")
 
-    if not isinstance(imdb_id, str) or not imdb_id.strip():
-        return False, "El campo 'imdb_id' es obligatorio y no puede estar vacío."
-
     if not isinstance(titulo, str) or not titulo.strip():
         return False, "El campo 'titulo' es obligatorio y no puede estar vacío."
+    
 
     if duracion_min is None:
         return False, "El campo 'duracion_min' es obligatorio."
@@ -166,3 +164,55 @@ def validar_asignacion_generos(datos):
             return False, "La lista 'generos_ids' contiene valores no numéricos."
 
     return True, None
+
+def titulo_repetido(datos):
+    titulo = datos.get("titulo").strip()
+        
+    conexion = None
+    cursor = None
+    try:
+        conexion = obtener_conexion() 
+        cursor = conexion.cursor(dictionary=True)
+        
+        cursor.execute("SELECT titulo FROM peliculas WHERE titulo = %s", (titulo,))
+        titulo_existente = cursor.fetchone()
+        
+        if titulo_existente:
+            return {"error": "El titulo ya está registrado."}, 409
+        
+    except mysql.connector.Error as err:
+        if conexion:
+            conexion.rollback()
+        return {"error": f"Error en la base de datos: {err}"}, 500
+        
+    finally:
+        if cursor:
+            cursor.close()
+        if conexion:
+            conexion.close()
+
+def titulo_repetido_imdb(datos):
+    titulo = datos.get("busqueda").strip()
+        
+    conexion = None
+    cursor = None
+    try:
+        conexion = obtener_conexion() 
+        cursor = conexion.cursor(dictionary=True)
+        
+        cursor.execute("SELECT titulo FROM peliculas WHERE titulo = %s", (titulo,))
+        titulo_existente = cursor.fetchone()
+        
+        if titulo_existente:
+            return {"error": "El titulo ya está registrado."}, 409
+        
+    except mysql.connector.Error as err:
+        if conexion:
+            conexion.rollback()
+        return {"error": f"Error en la base de datos: {err}"}, 500
+        
+    finally:
+        if cursor:
+            cursor.close()
+        if conexion:
+            conexion.close()
