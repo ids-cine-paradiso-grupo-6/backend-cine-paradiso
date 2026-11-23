@@ -1,0 +1,1093 @@
+openapi: 3.0.3
+info:
+  title: Cine Paradiso API
+  version: 1.0.0
+  description: Contrato API REST del backend de Cine Paradiso (gestión de cartelera, salas, funciones, reservas, compras con QR y estadísticas).
+servers:
+  - url: http://127.0.0.1:5000
+    description: Servidor local de desarrollo
+
+tags:
+  - name: Auth
+    description: Registro, confirmación de cuenta, login y recuperación de contraseña
+  - name: Usuarios
+    description: Gestión de perfil propio y administración de usuarios (admin)
+  - name: Películas y géneros
+    description: Catálogo de películas y géneros cinematográficos
+  - name: Locales y salas
+    description: Sedes del cine y administración de salas
+  - name: Funciones y butacas
+    description: Programación de funciones, disponibilidad y bloqueo temporal de butacas
+  - name: Servicios
+    description: Combos, snacks, bebidas y servicios adicionales
+  - name: Compras
+    description: Creación de compras, historial, cancelación y validación de QR
+  - name: Estadísticas
+    description: Métricas generales del backoffice (admin)
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Mensaje descriptivo del error
+
+    MensajeResponse:
+      type: object
+      properties:
+        mensaje:
+          type: string
+          example: Operación realizada correctamente
+
+    Usuario:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        nombre_completo:
+          type: string
+          example: Juan Pérez
+        email:
+          type: string
+          format: email
+          example: juan@ejemplo.com
+        rol:
+          type: string
+          enum: [cliente, admin]
+          example: cliente
+        activo:
+          type: boolean
+          example: true
+
+    Pelicula:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        imdb_id:
+          type: string
+          example: tt0133093
+        titulo:
+          type: string
+          example: Matrix
+        sinopsis:
+          type: string
+        duracion_min:
+          type: integer
+          example: 136
+        clasificacion:
+          type: string
+          example: "+13"
+        poster_url:
+          type: string
+          format: uri
+        trailer_url:
+          type: string
+          format: uri
+        fecha_estreno:
+          type: string
+          format: date
+          example: "2026-11-23"
+        activa:
+          type: boolean
+          example: true
+        generos:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              nombre:
+                type: string
+
+    Funcion:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 10
+        pelicula_id:
+          type: integer
+          example: 1
+        sala_id:
+          type: integer
+          example: 2
+        fecha_hora:
+          type: string
+          format: date-time
+          example: "2026-11-24T20:30:00"
+        idioma:
+          type: string
+          example: Subtitulada
+        precio:
+          type: number
+          format: float
+          example: 7500.0
+
+    Servicio:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 4
+        nombre:
+          type: string
+          example: Nachos con Queso
+        descripcion:
+          type: string
+        precio:
+          type: number
+          format: float
+          example: 8000.0
+        categoria:
+          type: string
+          example: snacks
+        disponible:
+          type: boolean
+          example: true
+
+    Compra:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 7
+        codigo_qr:
+          type: string
+          example: CP-7-10
+        estado:
+          type: string
+          enum: [pagada, cancelada, usada]
+          example: pagada
+        total:
+          type: number
+          format: float
+          example: 15500.0
+        funcion:
+          $ref: "#/components/schemas/Funcion"
+        butacas:
+          type: array
+          items:
+            type: string
+            example: B5
+        servicios:
+          type: array
+          items:
+            type: object
+            properties:
+              id_servicio:
+                type: integer
+              nombre:
+                type: string
+              cantidad:
+                type: integer
+              subtotal:
+                type: number
+
+paths:
+  # ==================== AUTH ====================
+  /registro:
+    post:
+      tags: [Auth]
+      summary: Crea un cliente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre_completo, email, clave]
+              properties:
+                nombre_completo:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                clave:
+                  type: string
+                  format: password
+      responses:
+        "201":
+          description: Cliente registrado (pendiente de confirmación por mail)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MensajeResponse"
+        "400":
+          description: Datos inválidos o email ya registrado
+
+  /confirmar-cuenta:
+    post:
+      tags: [Auth]
+      summary: Marca la cuenta como confirmada
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+      responses:
+        "200":
+          description: Cuenta confirmada exitosamente
+        "400":
+          description: Token inválido o expirado
+
+  /login:
+    post:
+      tags: [Auth]
+      summary: Inicia sesión y devuelve un token
+      description: Rechaza si la cuenta no está confirmada o está inactiva.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, clave]
+              properties:
+                email:
+                  type: string
+                  format: email
+                clave:
+                  type: string
+                  format: password
+      responses:
+        "200":
+          description: Autenticación exitosa
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                  usuario:
+                    $ref: "#/components/schemas/Usuario"
+        "401":
+          description: Credenciales inválidas, cuenta sin confirmar o inactiva
+
+  /logout:
+    post:
+      tags: [Auth]
+      summary: Cierra la sesión del token enviado
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Sesión cerrada correctamente
+        "401":
+          description: Token inválido o ausente
+
+  /recuperar-clave:
+    post:
+      tags: [Auth]
+      summary: Envía el mail con el enlace de recuperación
+      description: Responde siempre igual para no revelar si el email existe.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        "200":
+          description: Solicitud procesada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MensajeResponse"
+
+  /restablecer-clave:
+    post:
+      tags: [Auth]
+      summary: Restablece la clave usando el token recibido por mail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, nueva_clave]
+              properties:
+                token:
+                  type: string
+                nueva_clave:
+                  type: string
+                  format: password
+      responses:
+        "200":
+          description: Contraseña actualizada correctamente
+        "400":
+          description: Token inválido o clave no cumple requisitos
+
+  # ==================== USUARIOS ====================
+  /usuarios/me:
+    get:
+      tags: [Usuarios]
+      summary: Perfil del usuario logueado
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Datos del usuario autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Usuario"
+        "401":
+          description: No autenticado
+    patch:
+      tags: [Usuarios]
+      summary: Actualiza nombre_completo y/o clave del usuario logueado
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre_completo:
+                  type: string
+                clave:
+                  type: string
+                  format: password
+      responses:
+        "200":
+          description: Perfil actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Usuario"
+
+  /usuarios:
+    get:
+      tags: [Usuarios]
+      summary: Lista usuarios (solo admin)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Listado de usuarios
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Usuario"
+        "403":
+          description: Acceso denegado (requiere rol admin)
+    post:
+      tags: [Usuarios]
+      summary: Crea un usuario (solo admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre_completo, email, clave, rol]
+              properties:
+                nombre_completo:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                clave:
+                  type: string
+                  format: password
+                rol:
+                  type: string
+                  enum: [cliente, admin]
+      responses:
+        "201":
+          description: Usuario creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Usuario"
+
+  /usuarios/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      tags: [Usuarios]
+      summary: Detalle de un usuario (solo admin)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Detalle del usuario
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Usuario"
+        "404":
+          description: Usuario no encontrado
+    patch:
+      tags: [Usuarios]
+      summary: Actualiza nombre, email, rol y/o clave (solo admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre_completo:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                rol:
+                  type: string
+                  enum: [cliente, admin]
+                clave:
+                  type: string
+                  format: password
+      responses:
+        "200":
+          description: Usuario actualizado
+    delete:
+      tags: [Usuarios]
+      summary: Da de baja un usuario (solo admin)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Usuario dado de baja
+
+  # ==================== PELÍCULAS Y GÉNEROS ====================
+  /peliculas:
+    get:
+      tags: [Películas y géneros]
+      summary: Lista las películas
+      responses:
+        "200":
+          description: Listado de películas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Pelicula"
+    post:
+      tags: [Películas y géneros]
+      summary: Carga una película (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Pelicula"
+      responses:
+        "201":
+          description: Película creada
+
+  /peliculas/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      tags: [Películas y géneros]
+      summary: Detalle de una película (sinopsis, póster, duración, clasificación, géneros, tráiler)
+      responses:
+        "200":
+          description: Detalle de la película
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pelicula"
+        "404":
+          description: Película no encontrada
+    patch:
+      tags: [Películas y géneros]
+      summary: Modifica una película (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Pelicula"
+      responses:
+        "200":
+          description: Película actualizada
+    delete:
+      tags: [Películas y géneros]
+      summary: Da de baja una película (admin)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Película dada de baja
+
+  /generos:
+    get:
+      tags: [Películas y géneros]
+      summary: Lista los géneros
+      responses:
+        "200":
+          description: Listado de géneros
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    nombre:
+                      type: string
+    post:
+      tags: [Películas y géneros]
+      summary: Crea un género
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre]
+              properties:
+                nombre:
+                  type: string
+      responses:
+        "201":
+          description: Género creado
+
+  # ==================== LOCALES Y SALAS ====================
+  /locales:
+    get:
+      tags: [Locales y salas]
+      summary: Lista los locales (selector de local)
+      responses:
+        "200":
+          description: Listado de sedes/locales
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    nombre:
+                      type: string
+                    direccion:
+                      type: string
+
+  /salas:
+    get:
+      tags: [Locales y salas]
+      summary: Lista las salas y su capacidad
+      responses:
+        "200":
+          description: Listado de salas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    local_id:
+                      type: integer
+                    nombre:
+                      type: string
+                    capacidad:
+                      type: integer
+    post:
+      tags: [Locales y salas]
+      summary: Crea una sala (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [local_id, nombre, capacidad]
+              properties:
+                local_id:
+                  type: integer
+                nombre:
+                  type: string
+                capacidad:
+                  type: integer
+      responses:
+        "201":
+          description: Sala creada
+
+  /salas/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    patch:
+      tags: [Locales y salas]
+      summary: Modifica una sala (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                capacidad:
+                  type: integer
+      responses:
+        "200":
+          description: Sala actualizada
+
+  # ==================== FUNCIONES Y BUTACAS ====================
+  /funciones:
+    get:
+      tags: [Funciones y butacas]
+      summary: Lista las funciones
+      responses:
+        "200":
+          description: Listado de funciones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Funcion"
+    post:
+      tags: [Funciones y butacas]
+      summary: Crea una función (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Funcion"
+      responses:
+        "201":
+          description: Función creada
+
+  /funciones/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      tags: [Funciones y butacas]
+      summary: Detalle de una función
+      responses:
+        "200":
+          description: Detalle de la función
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Funcion"
+        "404":
+          description: Función no encontrada
+    patch:
+      tags: [Funciones y butacas]
+      summary: Modifica una función (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Funcion"
+      responses:
+        "200":
+          description: Función actualizada
+    delete:
+      tags: [Funciones y butacas]
+      summary: Da de baja una función (admin)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Función eliminada
+        "400":
+          description: No se puede eliminar si ya tiene entradas vendidas
+
+  /funciones/{id}/butacas:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      tags: [Funciones y butacas]
+      summary: Butacas libres y ocupadas de la función
+      responses:
+        "200":
+          description: Mapa/listado de butacas y su estado
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    fila:
+                      type: string
+                      example: B
+                    numero:
+                      type: integer
+                      example: 5
+                    codigo:
+                      type: string
+                      example: B5
+                    estado:
+                      type: string
+                      enum: [libre, ocupada, bloqueada]
+
+  /funciones/{id}/bloqueos:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    post:
+      tags: [Funciones y butacas]
+      summary: Bloquea butacas por 5 min
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [butacas]
+              properties:
+                butacas:
+                  type: array
+                  items:
+                    type: integer
+      responses:
+        "200":
+          description: Butacas bloqueadas temporalmente
+        "409":
+          description: Alguna butaca ya fue ocupada o bloqueada
+    delete:
+      tags: [Funciones y butacas]
+      summary: Libera el bloqueo del usuario
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Bloqueo liberado
+
+  # ==================== SERVICIOS ====================
+  /servicios:
+    get:
+      tags: [Servicios]
+      summary: Lista los servicios
+      responses:
+        "200":
+          description: Listado de servicios disponibles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Servicio"
+    post:
+      tags: [Servicios]
+      summary: Crea un servicio (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Servicio"
+      responses:
+        "201":
+          description: Servicio creado
+
+  /servicios/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    patch:
+      tags: [Servicios]
+      summary: Modifica un servicio (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Servicio"
+      responses:
+        "200":
+          description: Servicio actualizado
+    delete:
+      tags: [Servicios]
+      summary: Da de baja un servicio (admin)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Servicio dado de baja
+
+  # ==================== COMPRAS ====================
+  /compras:
+    post:
+      tags: [Compras]
+      summary: Crea la compra, genera el QR y envía la factura por mail
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id_funcion, butacas]
+              properties:
+                id_funcion:
+                  type: integer
+                  example: 10
+                butacas:
+                  type: array
+                  items:
+                    type: integer
+                  example: [12, 13]
+                servicios:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id_servicio:
+                        type: integer
+                        example: 4
+                      cantidad:
+                        type: integer
+                        example: 1
+      responses:
+        "201":
+          description: Compra confirmada con QR generado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Compra"
+        "400":
+          description: Error de validación o butacas no disponibles
+    get:
+      tags: [Compras]
+      summary: Historial de compras del cliente
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Listado histórico de compras del usuario
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Compra"
+
+  /compras/activas:
+    get:
+      tags: [Compras]
+      summary: Entradas pagadas del usuario para funciones futuras
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Entradas activas vigentes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Compra"
+
+  /compras/vistas:
+    get:
+      tags: [Compras]
+      summary: Películas de funciones pasadas a las que asistió el usuario
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Historial de funciones asistidas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Compra"
+
+  /compras/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      tags: [Compras]
+      summary: Detalle de una compra
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Comprobante detallado de la compra con QR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Compra"
+        "404":
+          description: Compra no encontrada
+
+  /compras/{id}/estado:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    patch:
+      tags: [Compras]
+      summary: Cancela la compra (hasta cierto tiempo antes de la función)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [estado]
+              properties:
+                estado:
+                  type: string
+                  enum: [cancelada]
+                  example: cancelada
+      responses:
+        "200":
+          description: Compra cancelada y butacas liberadas
+        "400":
+          description: Fuera del plazo permitido para cancelar
+
+  /compras/validar:
+    post:
+      tags: [Compras]
+      summary: Valida el QR en la sala y lo marca como usado (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [codigo_qr]
+              properties:
+                codigo_qr:
+                  type: string
+                  example: CP-7-10
+      responses:
+        "200":
+          description: Entrada válida, marcada como usada
+        "400":
+          description: QR inválido, ya utilizado o de una compra cancelada
+
+  # ==================== ESTADÍSTICAS (ADMIN) ====================
+  /estadisticas:
+    get:
+      tags: [Estadísticas]
+      summary: Estadísticas generales (funciones, películas, ventas, franjas horarias y cancelaciones)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Métricas consolidadas para el dashboard administrativo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ventas_totales:
+                    type: number
+                  entradas_vendidas:
+                    type: integer
+                  cancelaciones:
+                    type: integer
+                  peliculas_mas_vistas:
+                    type: array
+                    items:
+                      type: object
+                  ocupacion_por_funcion:
+                    type: array
+                    items:
+                      type: object
+                  ventas_por_franja:
+                    type: array
+                    items:
+                      type: object
