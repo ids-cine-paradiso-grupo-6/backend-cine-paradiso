@@ -33,13 +33,6 @@ components:
       bearerFormat: JWT
 
   schemas:
-    ErrorResponse:
-      type: object
-      properties:
-        error:
-          type: string
-          example: Mensaje descriptivo del error
-
     MensajeResponse:
       type: object
       properties:
@@ -126,7 +119,7 @@ components:
         fecha_hora:
           type: string
           format: date-time
-          example: "2026-11-24T20:30:00"
+          example: "2026-11-24T20:30:00-03:00"
         idioma:
           type: string
           example: Subtitulada
