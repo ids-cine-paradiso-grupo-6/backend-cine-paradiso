@@ -60,4 +60,4 @@ def validar_qr(data):
     codigo = data["codigo_qr"]
     if not isinstance(codigo, str) or not codigo.strip():
         raise ValueError("El código QR no puede estar vacío")
-    return codigo.strip()
+    return {"codigo_qr": codigo.strip()}

@@ -24,6 +24,11 @@ def _ejecutar(sql, params=None):
 def _a_datetime(valor):
     if isinstance(valor, datetime):
         return valor
+    if isinstance(valor, str):
+        try:
+            return datetime.strptime(valor, "%Y-%m-%d %H:%M:%S")
+        except (ValueError, TypeError):
+            return valor
     return valor
 
 
@@ -386,6 +391,9 @@ def cancelar_compra(id_compra, id_usuario):
         raise LookupError("La compra no tiene entradas asociadas")
 
     inicio = _a_datetime(primera_entrada["fecha_hora"])
+    if not isinstance(inicio, datetime):
+        raise ValueError("La función tiene una fecha inválida")
+
     limite = inicio - timedelta(hours=HORAS_MINIMAS_CANCELACION)
     if datetime.now() > limite:
         raise ValueError(
@@ -410,13 +418,32 @@ def validar_codigo_qr(codigo_qr):
     )
     if entrada is None:
         raise LookupError("El código QR no corresponde a ninguna entrada")
+
+    if not isinstance(entrada, dict):
+        raise ValueError(
+            f"Respuesta inesperada de la base de datos: {type(entrada).__name__}"
+        )
+
     if entrada["estado"] == "cancelada":
         raise ValueError("La entrada fue cancelada")
     if entrada["estado"] == "usada" or entrada["fecha_uso"] is not None:
         raise ValueError("La entrada ya fue utilizada")
 
-    inicio = _a_datetime(entrada["fecha_hora"])
-    fin = inicio + timedelta(minutes=int(entrada["duracion_min"]))
+    fecha_hora = entrada["fecha_hora"]
+    if isinstance(fecha_hora, str):
+        try:
+            fecha_hora = datetime.strptime(fecha_hora, "%Y-%m-%d %H:%M:%S")
+        except (ValueError, TypeError):
+            raise ValueError("La función tiene una fecha inválida")
+    if not isinstance(fecha_hora, datetime):
+        raise ValueError("La función tiene una fecha inválida")
+
+    duracion = entrada["duracion_min"]
+    if duracion is None:
+        raise ValueError("La película no tiene duración cargada")
+
+    inicio = fecha_hora
+    fin = inicio + timedelta(minutes=int(duracion))
 
     hoy = datetime.now().date()
     if inicio.date() != hoy:
