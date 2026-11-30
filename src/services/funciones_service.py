@@ -5,7 +5,7 @@ from db.db import obtener_conexion
 MINUTOS_BLOQUEO = 10
 
 
-def obtener_funciones():
+def obtener_funciones(local_id=None):
     conn = obtener_conexion()
     cursor = conn.cursor(dictionary=True)
     query = """
@@ -17,7 +17,12 @@ def obtener_funciones():
         JOIN locales l ON s.local_id = l.id
         JOIN peliculas p ON f.pelicula_id = p.id
     """
-    cursor.execute(query)
+    params = []
+    if local_id is not None:
+        query += " WHERE s.local_id = %s"
+        params.append(local_id)
+
+    cursor.execute(query, tuple(params))
     funciones = cursor.fetchall()
     cursor.close()
     conn.close()

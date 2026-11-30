@@ -32,7 +32,8 @@ def _usuario_desde_token():
 
 @funciones_bp.route('/funciones', methods=['GET'])
 def get_funciones():
-    funciones = obtener_funciones()
+    local_id = request.args.get('local_id', type=int)
+    funciones = obtener_funciones(local_id=local_id)
     return jsonify(funciones), 200
 
 @funciones_bp.route('/funciones/<int:id>', methods=['GET'])
