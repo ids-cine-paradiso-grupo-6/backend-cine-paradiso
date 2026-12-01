@@ -73,7 +73,7 @@ CREATE TABLE funciones (
 	idioma VARCHAR(20) NOT NULL DEFAULT 'Espanol',
 	UNIQUE (sala_id, fecha_hora),
 	FOREIGN KEY (sala_id) REFERENCES salas(id),
-	FOREIGN KEY (pelicula_id) REFERENCES peliculas(id)
+	FOREIGN KEY (pelicula_id) REFERENCES peliculas(id) ON DELETE CASCADE
 );
 
 

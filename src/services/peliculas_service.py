@@ -4,7 +4,7 @@ from src.constants import (
     MSG_PELICULA_CREADA,
     MSG_PELICULA_MODIFICADA,
     MSG_PELICULA_ELIMINADA,
-    MSG_PELICULA_NO_ENCONTRADA,
+    MSG_PELICULA_NO_ENCONTRADA
 )
 
 
@@ -167,14 +167,31 @@ def modificar_pelicula(id_pelicula, datos):
 
 
 def bajar_pelicula(id_pelicula):
+    pelicula = ejecutar_consulta(
+        "SELECT id FROM peliculas WHERE id = %s AND activa = TRUE",
+        (id_pelicula,),
+    )
+    if pelicula is None:
+        raise RuntimeError("No se pudo dar de baja la película.")
+    if not pelicula:
+        return False, MSG_PELICULA_NO_ENCONTRADA
+
+    funciones_eliminadas = ejecutar_consulta(
+        "DELETE FROM funciones WHERE pelicula_id = %s",
+        (id_pelicula,),
+    )
+    if funciones_eliminadas is None:
+        raise RuntimeError("No se pudo dar de baja la película.")
+
     filas_afectadas = ejecutar_consulta(
-        "UPDATE peliculas SET activa = FALSE WHERE id = %s AND activa = TRUE",
+        "DELETE FROM peliculas WHERE id = %s",
         (id_pelicula,),
     )
     if filas_afectadas is None:
         raise RuntimeError("No se pudo dar de baja la película.")
     if filas_afectadas == 0:
         return False, MSG_PELICULA_NO_ENCONTRADA
+
     return True, MSG_PELICULA_ELIMINADA
 
 
