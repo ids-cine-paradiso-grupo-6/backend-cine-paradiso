@@ -13,9 +13,9 @@ FRONTEND_URL = "http://127.0.0.1:8080"
 
 
 def crear_cliente_service(data):
-    email = data.get("email")
-    password = data.get("clave")
-    nombre = data.get("nombre_completo")
+    email = (data.get("email") or "").strip().lower()
+    nombre = (data.get("nombre_completo") or "").strip()
+    password = data.get("clave") or ""
 
     conexion = None
     cursor = None
