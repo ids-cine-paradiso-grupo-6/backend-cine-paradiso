@@ -88,14 +88,25 @@ def obtener_servicio(id_servicio):
 
 def obtener_compra(id_compra):
     compra = _uno(
-        """SELECT id, usuario_id AS id_usuario, funcion_id,
-                  fecha_reserva AS fecha, total, estado
-           FROM reservas WHERE id = %s""",
-        (id_compra,),
+        """SELECT r.id, r.usuario_id AS id_usuario, r.funcion_id,
+                  r.fecha_reserva AS fecha, r.total, r.estado,
+                  COALESCE(
+                      (SELECT TIMESTAMPDIFF(MINUTE, DATE_SUB(NOW(), INTERVAL 3 HOUR), f.fecha_hora) > %s
+                       FROM entradas e
+                       INNER JOIN funciones f ON f.id = e.funcion_id
+                       WHERE e.reserva_id = r.id
+                       LIMIT 1),
+                      (SELECT TIMESTAMPDIFF(MINUTE, DATE_SUB(NOW(), INTERVAL 3 HOUR), f.fecha_hora) > %s
+                       FROM funciones f
+                       WHERE f.id = r.funcion_id),
+                      0
+                  ) AS puede_cancelar
+           FROM reservas r
+           WHERE r.id = %s""",
+        (HORAS_MINIMAS_CANCELACION * 60, HORAS_MINIMAS_CANCELACION * 60, id_compra),
     )
     if compra is None:
         return None
-
     entradas = _todos(
         """SELECT e.id, e.butaca_id AS id_butaca, e.estado, e.qr_codigo,
                   b.fila, b.numero
@@ -339,7 +350,7 @@ def listar_entradas_activas(id_usuario):
              AND r.estado = 'confirmada'
              AND e.estado = 'pagada'
              AND e.fecha_uso IS NULL
-             AND f.fecha_hora > NOW()
+             AND f.fecha_hora > DATE_SUB(NOW(), INTERVAL 3 HOUR)
            ORDER BY f.fecha_hora, r.id, e.id""",
         (id_usuario,),
     )
