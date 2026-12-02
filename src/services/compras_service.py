@@ -350,7 +350,7 @@ def listar_entradas_activas(id_usuario):
              AND r.estado = 'confirmada'
              AND e.estado = 'pagada'
              AND e.fecha_uso IS NULL
-             AND f.fecha_hora > DATE_SUB(NOW(), INTERVAL 3 HOUR)
+             AND DATE_ADD(f.fecha_hora, INTERVAL COALESCE(p.duracion_min, 0) MINUTE) > DATE_SUB(NOW(), INTERVAL 3 HOUR)
            ORDER BY f.fecha_hora, r.id, e.id""",
         (id_usuario,),
     )

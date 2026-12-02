@@ -244,7 +244,7 @@ def enviar_ticket_compra(
     compra,
     url_ver_compra,
 ):
-    """Mail post-compra con QR incrustado y adjunto.
+    """Mail post-compra con QR incrustado y adjunto por cada entrada.
 
     compra:
         Diccionario devuelto por obtener_compra():
@@ -260,43 +260,56 @@ def enviar_ticket_compra(
 
     adjuntos = []
     imagenes_inline = []
+    qrs_entradas = []
 
-    # Generar el QR principal.
-    codigo_qr_texto = None
-
-    if compra.get("entradas"):
-        codigo_qr_texto = (
-            compra["entradas"][0].get("qr_codigo")
-            or f"CP-{compra['id']}"
+    for idx, entrada in enumerate(compra.get("entradas") or [], start=1):
+        codigo_qr = (
+            entrada.get("qr_codigo")
+            or f"CP-{compra['id']}-{entrada.get('id', idx)}"
         )
+        fila = entrada.get("fila", "")
+        numero = entrada.get("numero", "")
+        butaca_txt = (
+            f"{fila}{numero}" if (fila or numero) else f"Entrada {idx}"
+        )
+        cid = f"qr_entrada_{idx}"
+        nombre_archivo = f"qr_{butaca_txt}_{idx}.png"
 
-    if codigo_qr_texto:
         try:
-            png = _generar_qr_png(codigo_qr_texto)
+            png = _generar_qr_png(codigo_qr)
+            png_bytes = png.getvalue() if hasattr(png, "getvalue") else png
 
             # Se incorpora dentro del HTML mediante CID.
             imagenes_inline.append(
                 (
-                    "qr_entrada.png",
-                    png,
+                    nombre_archivo,
+                    png_bytes,
                     "image/png",
-                    "qr_entrada",
+                    cid,
                 )
             )
 
             # Se conserva también como archivo adjunto descargable.
             adjuntos.append(
                 (
-                    "qr_entrada.png",
-                    png,
+                    nombre_archivo,
+                    png_bytes,
                     "image/png",
                 )
             )
 
+            qrs_entradas.append({
+                "id_entrada": entrada.get("id"),
+                "butaca": butaca_txt,
+                "codigo": codigo_qr,
+                "cid": cid,
+                "archivo": nombre_archivo,
+            })
+
         except Exception as e:
             current_app.logger.error(
                 f"No se pudo generar el QR para la compra "
-                f"{compra['id']}: {e}"
+                f"{compra['id']} (entrada {idx}): {e}"
             )
 
     # Datos de la función.
@@ -341,9 +354,9 @@ def enviar_ticket_compra(
             ),
         })
 
-    # Código principal del QR.
+    # Código principal del QR (por compatibilidad).
     codigo_principal = (
-        codigo_qr_texto or "-"
+        qrs_entradas[0]["codigo"] if qrs_entradas else "-"
     )
 
     # Cantidad de entradas y subtotal.
@@ -383,9 +396,10 @@ def enviar_ticket_compra(
             compra.get("total", 0)
         ),
         codigo_principal=codigo_principal,
+        qrs_entradas=qrs_entradas,
         numero_factura=numero_factura,
         url_ver_compra=url_ver_compra,
-        qr_disponible=bool(codigo_qr_texto),
+        qr_disponible=bool(qrs_entradas),
     )
 
     return _enviar_mensaje(

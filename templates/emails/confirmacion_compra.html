@@ -12,36 +12,44 @@ Cine Paradiso - Tu compra está confirmada
 
 <p style="margin:0; font-size:15px; font-weight:normal; color:#cccccc; line-height:1.6;">
   Ya tenés tus entradas.<br>
-  Mostrá este código QR al ingresar a la sala.
+  Mostrá {{ 'este código QR' if qrs_entradas|length == 1 else 'estos códigos QR' }} al ingresar a la sala.
 </p>
 
-<table role="presentation" cellpadding="0" cellspacing="0"
-       style="margin:28px auto 0;">
-  <tr>
-    <td align="center"
-        style="width:200px; height:200px; background-color:#ffffff; padding:10px;">
+{% if qr_disponible %}
+  {% for qr in qrs_entradas %}
+  <table role="presentation" cellpadding="0" cellspacing="0"
+         style="margin:24px auto 0;">
+    <tr>
+      <td align="center"
+          style="width:200px; height:200px; background-color:#ffffff; padding:10px;">
+        <img
+          src="cid:{{ qr.cid }}"
+          alt="Código QR butaca {{ qr.butaca }}"
+          width="180"
+          height="180"
+          style="display:block; width:180px; height:180px; border:0; outline:none;"
+        >
+      </td>
+    </tr>
+  </table>
 
-      {% if qr_disponible %}
-      <img
-        src="cid:qr_entrada"
-        alt="Código QR de tu entrada"
-        width="180"
-        height="180"
-        style="display:block; width:180px; height:180px; border:0; outline:none;"
-      >
-      {% else %}
-      <p style="color:#333333; font-size:13px;">
-        No se pudo generar el código QR.
-      </p>
-      {% endif %}
-
-    </td>
-  </tr>
-</table>
-
-<p style="margin:12px 0 0; font-size:13px; font-weight:normal; color:#888888; letter-spacing:1px; text-align:center;">
-  Código de entrada: {{ codigo_principal }}
-</p>
+  <p style="margin:10px 0 0; font-size:13px; font-weight:normal; color:#888888; letter-spacing:1px; text-align:center;">
+    Butaca {{ qr.butaca }} — Código de entrada: {{ qr.codigo }}
+  </p>
+  {% endfor %}
+{% else %}
+  <table role="presentation" cellpadding="0" cellspacing="0"
+         style="margin:24px auto 0;">
+    <tr>
+      <td align="center"
+          style="width:200px; height:200px; background-color:#ffffff; padding:10px;">
+        <p style="color:#333333; font-size:13px;">
+          No se pudo generar el código QR.
+        </p>
+      </td>
+    </tr>
+  </table>
+{% endif %}
 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
        style="margin-top:28px; background-color:#1a1a1a; text-align:left; font-size:14px;">
@@ -135,22 +143,6 @@ Cine Paradiso - Tu compra está confirmada
     <td style="padding:14px 16px; border-top:1px solid #333333; color:#f2f2f2; font-size:16px;"
         align="right">
       {{ total_fmt }}
-    </td>
-  </tr>
-
-</table>
-
-<table role="presentation" cellpadding="0" cellspacing="0"
-       width="100%" style="margin-top:28px;">
-
-  <tr>
-    <td align="center">
-
-      <a href="{{ url_ver_compra }}"
-         style="display:inline-block; padding:14px 32px; background-color:#c8102e; color:#ffffff; font-size:15px; font-weight:bold; text-decoration:none; border-radius:4px;">
-        VER MI COMPRA
-      </a>
-
     </td>
   </tr>
 
